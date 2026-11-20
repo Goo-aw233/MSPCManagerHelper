@@ -183,7 +183,7 @@ class UninstallViaPowerShellForAllUsers:
 
         for dir_path in self._get_config_cache_dir_paths():
             if not dir_path.exists():
-                self.logger.info(f"Config/Cache Directory Does Not Exist, Skipped: {dir_path}")
+                self.logger.debug(f"Config/Cache Directory Does Not Exist, Skipped: {dir_path}")
                 continue
 
             try:
@@ -214,7 +214,7 @@ class UninstallViaPowerShellForAllUsers:
 
         for dir_path in self._get_config_cache_dir_paths():
             if not dir_path.exists():
-                self.logger.info(f"Config/Cache Directory Does Not Exist, Skipped: {dir_path}")
+                self.logger.debug(f"Config/Cache Directory Does Not Exist, Skipped: {dir_path}")
                 continue
 
             try:
@@ -293,7 +293,7 @@ class UninstallViaPowerShellForAllUsers:
                 key = win32api.RegOpenKeyEx(win32con.HKEY_LOCAL_MACHINE, key_path, 0, win32con.KEY_READ)
                 win32api.RegCloseKey(key)
             except win32api.error:
-                self.logger.info(f"Registry Key Does Not Exist, Skipped: {key_path}")
+                self.logger.debug(f"Registry Key Does Not Exist, Skipped: {key_path}")
                 continue
 
             try:
@@ -417,7 +417,7 @@ class UninstallViaPowerShellForAllUsers:
 
         for dir_path, patterns in self._get_basic_cache_file_specs():
             if not dir_path.exists():
-                self.logger.info(f"Directory Does Not Exist, Skipped: {dir_path}")
+                self.logger.debug(f"Directory Does Not Exist, Skipped: {dir_path}")
                 continue
 
             for pattern in patterns:
@@ -450,7 +450,7 @@ class UninstallViaPowerShellForAllUsers:
 
         for dir_path, patterns in self._get_basic_cache_file_specs():
             if not dir_path.exists():
-                self.logger.info(f"Directory Does Not Exist, Skipped: {dir_path}")
+                self.logger.debug(f"Directory Does Not Exist, Skipped: {dir_path}")
                 continue
 
             for pattern in patterns:
@@ -546,7 +546,7 @@ class UninstallViaPowerShellForAllUsers:
 
         for parent_path, pattern in self._get_advanced_app_package_data_specs():
             if not parent_path.exists():
-                self.logger.info(f"Parent Directory Does Not Exist, Skipped: {parent_path}")
+                self.logger.debug(f"Parent Directory Does Not Exist, Skipped: {parent_path}")
                 continue
 
             for item_path in parent_path.glob(pattern):
@@ -639,29 +639,61 @@ class UninstallViaPowerShellForAllUsers:
     @staticmethod
     def _get_advanced_registry_specs():
         return [
+            # Use ``_*_`` instead of ``_*__`` to match ``_<arch>__`` and ``_neutral_``.
+
+            # (type, root, key_path, pattern)
+            # type="value": Delete values whose name matches pattern.
+
+            # Program Compatibility Assistant
             ("value", win32con.HKEY_CURRENT_USER,
              r"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Compatibility Assistant\Store",
-             r"C:\Program Files\WindowsApps\Microsoft.MicrosoftPCManager_*__8wekyb3d8bbwe\PCManager\MSPCManager.exe"),
-            ("key", win32con.HKEY_LOCAL_MACHINE,
-             r"SOFTWARE\WOW6432Node\Microsoft\SecurityManager\CapAuthz\ApplicationsEx",
-             "Microsoft.MicrosoftPCManager_*__8wekyb3d8bbwe"),
+             r"C:\Program Files\WindowsApps\Microsoft.MicrosoftPCManager_*_8wekyb3d8bbwe\PCManager\MSPCManager.exe"),
+            ("value", win32con.HKEY_CURRENT_USER,
+             r"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Compatibility Assistant\Store",
+             r"C:\Program Files\WindowsApps\Microsoft.PCManager_*_8wekyb3d8bbwe\PCManager\MSPCManager.exe"),
+
+            # type="key": Delete subkeys whose name matches pattern.
+
+            # AppContainer Capability Authorization
             ("key", win32con.HKEY_LOCAL_MACHINE,
              r"SOFTWARE\Microsoft\SecurityManager\CapAuthz\ApplicationsEx",
-             "Microsoft.PCManager_*__8wekyb3d8bbwe"),
+             "Microsoft.MicrosoftPCManager_*_8wekyb3d8bbwe"),
+            ("key", win32con.HKEY_LOCAL_MACHINE,
+             r"SOFTWARE\Microsoft\SecurityManager\CapAuthz\ApplicationsEx",
+             "Microsoft.PCManager_*_8wekyb3d8bbwe"),
+            # AppModel Package Repository
             ("key", win32con.HKEY_LOCAL_MACHINE,
              r"SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\PackageRepository\Packages",
-             "Microsoft.PCManager_*__8wekyb3d8bbwe"),
+             "Microsoft.MicrosoftPCManager_*_8wekyb3d8bbwe"),
+            ("key", win32con.HKEY_LOCAL_MACHINE,
+             r"SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\PackageRepository\Packages",
+             "Microsoft.PCManager_*_8wekyb3d8bbwe"),
+            # AppX All-User Store
+            ("key", win32con.HKEY_LOCAL_MACHINE,
+             r"SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Applications",
+             "Microsoft.MicrosoftPCManager_*_8wekyb3d8bbwe"),
+            ("key", win32con.HKEY_LOCAL_MACHINE,
+             r"SOFTWARE\Microsoft\Windows\CurrentVersion\Appx\AppxAllUserStore\Applications",
+             "Microsoft.PCManager_*_8wekyb3d8bbwe"),
         ]
 
     def _advanced_registries(self):
+        removed_items, errors = self._advanced_registries_in_process(self._get_advanced_registry_specs())
+        self._log_advanced_registry_result(removed_items, errors)
+
+    def _advanced_registries_in_process(self, specs):
         removed_items = []
         errors = []
 
-        for spec_type, root, key_path, pattern in self._get_advanced_registry_specs():
+        for spec_type, root, key_path, pattern in specs:
+            # Deleting a registry value requires KEY_SET_VALUE,
+            # and a read-only handle will directly trigger Access Denied.
+            access = win32con.KEY_READ | (win32con.KEY_SET_VALUE if spec_type == "value" else 0)
+
             try:
-                key = win32api.RegOpenKeyEx(root, key_path, 0, win32con.KEY_READ)
+                key = win32api.RegOpenKeyEx(root, key_path, 0, access)
             except win32api.error:
-                self.logger.info(f"Registry Key Does Not Exist, Skipped: {key_path}")
+                self.logger.debug(f"Registry Key Does Not Exist, Skipped: {key_path}")
                 continue
 
             try:
@@ -670,30 +702,55 @@ class UninstallViaPowerShellForAllUsers:
                     while True:
                         try:
                             value_name, _, _ = win32api.RegEnumValue(key, index)
-                            if fnmatch.fnmatch(value_name, pattern):
+                        except win32api.error as e:
+                            # 259 is for reporting errors such as the end of enumeration or insufficient permissions.
+                            if e.winerror != 259:
+                                raise
+                            break
+
+                        if fnmatch.fnmatch(value_name, pattern):
+                            try:
                                 win32api.RegDeleteValue(key, value_name)
                                 removed_items.append(f"{key_path} ({value_name})")
                                 self.logger.info(f"Registry Value Removed Successfully: {value_name}")
-                            index += 1
-                        except win32api.error:
-                            break
+                                # After deletion, subsequent values will move forward, and the index remains unchanged.
+                                continue
+                            except win32api.error as e:
+                                errors.append((f"{key_path} ({value_name})", str(e)))
+                                self.logger.error(f"An Error Occurred While Removing Registry Value: {value_name}\n{e}")
+                        index += 1
                 else:
                     index = 0
                     while True:
                         try:
                             subkey_name = win32api.RegEnumKey(key, index)
-                            if fnmatch.fnmatch(subkey_name, pattern):
-                                full_subkey = fr"{key_path}\{subkey_name}"
-                                win32api.RegCloseKey(key)
-                                win32api.RegDeleteTree(root, full_subkey)
-                                removed_items.append(full_subkey)
-                                self.logger.info(f"Registry Subkey Removed Successfully: {full_subkey}")
-                                key = win32api.RegOpenKeyEx(root, key_path, 0, win32con.KEY_READ)
-                                index = 0
-                                continue
-                            index += 1
-                        except win32api.error:
+                        except win32api.error as e:
+                            # 259 is for reporting errors such as the end of enumeration or insufficient permissions.
+                            if e.winerror != 259:
+                                raise
                             break
+
+                        if not fnmatch.fnmatch(subkey_name, pattern):
+                            index += 1
+                            continue
+
+                        full_subkey = fr"{key_path}\{subkey_name}"
+                        # RegDeleteTree deletes through the root handle,
+                        # first releasing the parent key to avoid dangling handles.
+                        win32api.RegCloseKey(key)
+                        removed = False
+                        try:
+                            win32api.RegDeleteTree(root, full_subkey)
+                            removed_items.append(full_subkey)
+                            self.logger.info(f"Registry Subkey Removed Successfully: {full_subkey}")
+                            removed = True
+                        except Exception as e:
+                            errors.append((full_subkey, str(e)))
+                            self.logger.error(f"An Error Occurred While Removing Registry Subkey: {full_subkey}\n{e}")
+                        key = win32api.RegOpenKeyEx(root, key_path, 0, access)
+                        # After successful deletion, move the subkey forward and rescan from the beginning;
+                        # if it fails, skip this item to avoid repeatedly retrying the same key.
+                        index = 0 if removed else index + 1
             except Exception as e:
                 errors.append((key_path, str(e)))
                 self.logger.error(f"An Error Occurred While Removing Advanced Registry: {key_path}\n{e}")
@@ -703,6 +760,9 @@ class UninstallViaPowerShellForAllUsers:
                 except win32api.error:
                     pass
 
+        return removed_items, errors
+
+    def _log_advanced_registry_result(self, removed_items, errors):
         if removed_items:
             self._log(
                 self.app_translator.translate("modules.uninstaller.remove_advanced_registries_successfully").format(
@@ -721,14 +781,27 @@ class UninstallViaPowerShellForAllUsers:
         removed_items = []
         errors = []
 
-        for spec_type, root, key_path, pattern in self._get_advanced_registry_specs():
+        specs = self._get_advanced_registry_specs()
+
+        # NSudo runs as TrustedInstaller, HKCU will point to its own hive,
+        # and user-level items can only be handled within the process.
+        user_specs = [spec for spec in specs if spec[1] != win32con.HKEY_LOCAL_MACHINE]
+        if user_specs:
+            user_removed, user_errors = self._advanced_registries_in_process(user_specs)
+            removed_items.extend(user_removed)
+            errors.extend(user_errors)
+
+        for spec_type, root, key_path, pattern in specs:
+            if root != win32con.HKEY_LOCAL_MACHINE:
+                continue
+
             hive_name = self._get_hive_name(root)
             full_path = fr"{hive_name}\{key_path}"
 
             try:
                 key = win32api.RegOpenKeyEx(root, key_path, 0, win32con.KEY_READ)
             except win32api.error:
-                self.logger.info(f"Registry Key Does Not Exist, Skipped: {key_path}")
+                self.logger.debug(f"Registry Key Does Not Exist, Skipped: {key_path}")
                 continue
 
             try:
@@ -737,80 +810,88 @@ class UninstallViaPowerShellForAllUsers:
                     while True:
                         try:
                             value_name, _, _ = win32api.RegEnumValue(key, index)
-                            if fnmatch.fnmatch(value_name, pattern):
-                                del_cmd = [
-                                    self.nsudo_path,
-                                    "-U:T",
-                                    "-P:E",
-                                    "-ShowWindowMode:Hide",
-                                    "-UseCurrentConsole",
-                                    str(WindowsUtilities.reg()),
-                                    "delete",
-                                    full_path,
-                                    "/v",
-                                    value_name,
-                                    "/f"
-                                ]
-                                result = subprocess.run(
-                                    del_cmd,
-                                    check=False,
-                                    shell=False,
-                                    encoding="oem",
-                                    errors="replace",
-                                    capture_output=True,
-                                    creationflags=subprocess.CREATE_NO_WINDOW
-                                )
-                                if result.returncode != 0:
-                                    raise Exception(f"NSudo Return Code: {result.returncode}")
-                                if result.stderr:
-                                    raise Exception(f"reg.exe Error: {result.stderr.strip()}")
-                                removed_items.append(f"{key_path} ({value_name})")
-                                self.logger.info(f"Registry Value Removed Successfully: {value_name}")
-                                index = 0
-                                continue
-                            index += 1
-                        except win32api.error:
+                        except win32api.error as e:
+                            # 259 is for reporting errors such as the end of enumeration or insufficient permissions.
+                            if e.winerror != 259:
+                                raise
                             break
+
+                        if fnmatch.fnmatch(value_name, pattern):
+                            del_cmd = [
+                                self.nsudo_path,
+                                "-U:T",
+                                "-P:E",
+                                "-ShowWindowMode:Hide",
+                                "-UseCurrentConsole",
+                                str(WindowsUtilities.reg()),
+                                "delete",
+                                full_path,
+                                "/v",
+                                value_name,
+                                "/f"
+                            ]
+                            result = subprocess.run(
+                                del_cmd,
+                                check=False,
+                                shell=False,
+                                encoding="oem",
+                                errors="replace",
+                                capture_output=True,
+                                creationflags=subprocess.CREATE_NO_WINDOW
+                            )
+                            if result.returncode != 0:
+                                raise Exception(f"NSudo Return Code: {result.returncode}")
+                            if result.stderr:
+                                raise Exception(f"reg.exe Error: {result.stderr.strip()}")
+                            removed_items.append(f"{key_path} ({value_name})")
+                            self.logger.info(f"Registry Value Removed Successfully: {value_name}")
+                            index = 0
+                            continue
+                        index += 1
                 else:
                     index = 0
                     while True:
                         try:
                             subkey_name = win32api.RegEnumKey(key, index)
-                            if fnmatch.fnmatch(subkey_name, pattern):
-                                subkey_full_path = fr"{full_path}\{subkey_name}"
-                                del_cmd = [
-                                    self.nsudo_path,
-                                    "-U:T",
-                                    "-P:E",
-                                    "-ShowWindowMode:Hide",
-                                    "-UseCurrentConsole",
-                                    str(WindowsUtilities.reg()),
-                                    "delete",
-                                    subkey_full_path,
-                                    "/f"
-                                ]
-                                result = subprocess.run(
-                                    del_cmd,
-                                    check=False,
-                                    shell=False,
-                                    encoding="oem",
-                                    errors="replace",
-                                    capture_output=True,
-                                    creationflags=subprocess.CREATE_NO_WINDOW
-                                )
-                                if result.returncode != 0:
-                                    raise Exception(f"NSudo Return Code: {result.returncode}")
-                                if result.stderr:
-                                    raise Exception(f"reg.exe Error: {result.stderr.strip()}")
-                                removed_items.append(fr"{key_path}\{subkey_name}")
-                                self.logger.info(f"Registry Subkey Removed Successfully: {subkey_name}")
-                                win32api.RegCloseKey(key)
-                                key = win32api.RegOpenKeyEx(root, key_path, 0, win32con.KEY_READ)
-                                index = 0
-                                continue
-                            index += 1
-                        except win32api.error:
+                        except win32api.error as e:
+                            # 259 is for reporting errors such as the end of enumeration or insufficient permissions.
+                            if e.winerror != 259:
+                                raise
                             break
+
+                        if fnmatch.fnmatch(subkey_name, pattern):
+                            subkey_full_path = fr"{full_path}\{subkey_name}"
+                            del_cmd = [
+                                self.nsudo_path,
+                                "-U:T",
+                                "-P:E",
+                                "-ShowWindowMode:Hide",
+                                "-UseCurrentConsole",
+                                str(WindowsUtilities.reg()),
+                                "delete",
+                                subkey_full_path,
+                                "/f"
+                            ]
+                            result = subprocess.run(
+                                del_cmd,
+                                check=False,
+                                shell=False,
+                                encoding="oem",
+                                errors="replace",
+                                capture_output=True,
+                                creationflags=subprocess.CREATE_NO_WINDOW
+                            )
+                            if result.returncode != 0:
+                                raise Exception(f"NSudo Return Code: {result.returncode}")
+                            if result.stderr:
+                                raise Exception(f"reg.exe Error: {result.stderr.strip()}")
+                            removed_items.append(fr"{key_path}\{subkey_name}")
+                            self.logger.info(f"Registry Subkey Removed Successfully: {subkey_name}")
+                            win32api.RegCloseKey(key)
+                            key = win32api.RegOpenKeyEx(root, key_path, 0, win32con.KEY_READ)
+                            index = 0
+                            continue
+                        index += 1
             except Exception as e:
                 errors.append((key_path, str(e)))
                 self.logger.error(f"An Error Occurred While Removing Advanced Registry: {key_path}\n{e}")
@@ -820,16 +901,4 @@ class UninstallViaPowerShellForAllUsers:
                 except win32api.error:
                     pass
 
-        if removed_items:
-            self._log(
-                self.app_translator.translate("modules.uninstaller.remove_advanced_registries_successfully").format(
-                    paths="  - " + "\n  - ".join(removed_items)
-                )
-            )
-
-        for path, error in errors:
-            self._log(
-                self.app_translator.translate("modules.uninstaller.remove_advanced_registries_error").format(
-                    path=path, error=error
-                )
-            )
+        self._log_advanced_registry_result(removed_items, errors)
