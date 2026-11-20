@@ -109,6 +109,8 @@
     "toolbox": {
     },
     "uninstaller": {
+      "confirm_safe_cleanup_message": "Microsoft 電腦管家解除安裝可能尚未成功，是否繼續清理？\n僅適用於勾選的項目。選擇「是」將清理所有勾選的項目，選擇「否」僅清理安全項目，選擇「取消」將取消所有的清理操作。",
+      "confirm_safe_cleanup_title": "解除安裝可能未完成",
       "edge_not_found": "找不到 Microsoft Edge 的 setup.exe。",
       "edge_uninstall_error": "解除安裝 Microsoft Edge 時發生錯誤：\n{error}",
       "edge_uninstall_successfully": "Microsoft Edge 解除安裝成功。",

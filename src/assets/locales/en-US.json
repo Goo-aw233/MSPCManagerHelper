@@ -108,6 +108,8 @@
     "toolbox": {
     },
     "uninstaller": {
+      "confirm_safe_cleanup_message": "Microsoft PC Manager uninstallation may not have completed successfully. Do you want to continue cleaning up?\nThis only applies to the selected items. Choosing 'Yes' will clean up all selected items, choosing 'No' will only clean up safe items, and choosing 'Cancel' will cancel all cleanup operations.",
+      "confirm_safe_cleanup_title": "Uninstall May Not Have Completed",
       "edge_not_found": "Microsoft Edge setup.exe was not found.",
       "edge_uninstall_error": "An Error Occurred While Uninstalling Microsoft Edge:\n{error}",
       "edge_uninstall_successfully": "Microsoft Edge uninstalled successfully.",

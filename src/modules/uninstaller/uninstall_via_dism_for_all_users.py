@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 import time
 import tkinter.filedialog
+import tkinter.messagebox
 from pathlib import Path
 
 import win32api
@@ -21,17 +22,32 @@ class UninstallViaDISMForAllUsers:
     PACKAGE_NAME_STABLE = "Microsoft.MicrosoftPCManager"
     PACKAGE_NAME_LEGACY = "Microsoft.PCManager"
 
-    def __init__(self, logger, app_translator, log_callback, image_type="online_image", selected_cleanup_options=None):
+    def __init__(self, logger, app_translator, log_callback, image_type="online_image", selected_cleanup_options=None,
+                 run_on_ui_thread=None):
         self.logger = logger
         self.app_translator = app_translator
         self.log_callback = log_callback
         self.image_type = image_type
         self.selected_cleanup_options = selected_cleanup_options if selected_cleanup_options else {}
         self.nsudo_path = AppResources.nsudo_path()
+        self.run_on_ui_thread = run_on_ui_thread
 
     def _log(self, message):
         if self.log_callback:
             self.log_callback(message)
+
+    def _confirm_cleanup_after_failure(self):
+        # If the messagebox cannot be invoked, use safe cleanup by default.
+        if self.run_on_ui_thread is None:
+            self.logger.warning("Uninstall incomplete, cleanup restricted to safe items.")
+            return False
+
+        return self.run_on_ui_thread(
+            lambda: tkinter.messagebox.askyesnocancel(
+                self.app_translator.translate("modules.uninstaller.confirm_safe_cleanup_title"),
+                self.app_translator.translate("modules.uninstaller.confirm_safe_cleanup_message")
+            )
+        )
 
     @staticmethod
     def _format_error_output(app_translator, stdout_text, stderr_text, use_localized=True, returncode=None):
@@ -53,19 +69,28 @@ class UninstallViaDISMForAllUsers:
         return "\n".join(parts)
 
     def execute(self):
-        self._uninstall_via_dism()
+        dism_success = self._uninstall_via_dism()
 
         # Offline images remove provisioned packages only.
         if self.image_type == "offline_image":
             return
 
         if self.image_type == "online_image":
-            self._uninstall_via_powershell()
+            powershell_success = self._uninstall_via_powershell()
 
             self.logger.debug(f"Selected Options for Additional Cleanup: {self.selected_cleanup_options}")
             use_ownership = AppSettings.is_take_ownership_enabled()
             if use_ownership:
                 self.logger.debug(f"NSudo Path: {self.nsudo_path}")
+
+            safe_clean = False
+            if not (dism_success and powershell_success):
+                self.logger.warning("Uninstall incomplete, advanced cleanup may damage the registered package.")
+                decision = self._confirm_cleanup_after_failure()
+                if decision is None:
+                    self.logger.info("Cleanup canceled by user.")
+                    return
+                safe_clean = not decision
 
             for option, enabled in self.selected_cleanup_options.items():
                 if not enabled:
@@ -87,14 +112,17 @@ class UninstallViaDISMForAllUsers:
                     else:
                         self._basic_cache_files()
                 elif option == "advanced_app_package_data":
+                    if safe_clean:
+                        self.logger.info("Application Package Data Cleanup Skipped: Package May Still Be Registered")
+                        continue
                     self._advanced_app_package_data()
                 elif option == "advanced_registries":
                     if use_ownership:
-                        self._advanced_registries_with_ownership()
+                        self._advanced_registries_with_ownership(safe_clean=safe_clean)
                     else:
-                        self._advanced_registries()
+                        self._advanced_registries(safe_clean=safe_clean)
 
-    def _uninstall_via_dism(self):
+    def _uninstall_via_dism(self) -> bool:
         # Determine Image Type
         if self.image_type == "offline_image":
             image_path = tkinter.filedialog.askdirectory(
@@ -103,7 +131,7 @@ class UninstallViaDISMForAllUsers:
             if not image_path:
                 self._log(self.app_translator.translate("pages.common.canceled_operation"))
                 self.logger.info("The operation was canceled by the user.")
-                return
+                return False
             image_status = f"/Image:{image_path}"
         else:
             image_status = "/Online"
@@ -128,7 +156,7 @@ class UninstallViaDISMForAllUsers:
                     error=str(e))
             )
             self.logger.error(f"An Error Occurred While Querying Provisioned Packages via DISM ({image_status}): {e}")
-            return
+            return False
 
         if result.returncode != 0:
             error_output = self._format_error_output(
@@ -143,7 +171,7 @@ class UninstallViaDISMForAllUsers:
                 + self._format_error_output(self.app_translator, result.stdout, result.stderr, use_localized=False,
                                             returncode=result.returncode)
             )
-            return
+            return False
 
         # Parse the output to find packages related to Microsoft PC Manager.
         package_names = []
@@ -159,7 +187,7 @@ class UninstallViaDISMForAllUsers:
                 self.app_translator.translate("modules.uninstaller.no_matching_packages_found")
             )
             self.logger.info("No matching provisioned packages found for Microsoft PC Manager.")
-            return
+            return True
 
         # Remove Identified Packages
         self._log(self.app_translator.translate("modules.uninstaller.removing_dism_provisioned_packages"))
@@ -216,7 +244,9 @@ class UninstallViaDISMForAllUsers:
                 )
             )
 
-    def _uninstall_via_powershell(self):
+        return not errors
+
+    def _uninstall_via_powershell(self) -> bool:
         self._log(self.app_translator.translate("modules.uninstaller.uninstalling_via_windows_powershell"))
         self.logger.info("Uninstalling via Windows PowerShell")
 
@@ -225,6 +255,8 @@ class UninstallViaDISMForAllUsers:
             r"Where-Object { $_.Name -match '^Microsoft\.(MicrosoftPCManager|PCManager)$' } | "
             r"ForEach-Object { $_.PackageFullName; Remove-AppxPackage -Package $_.PackageFullName -AllUsers }"
         )
+
+        success = True
 
         for use_all_users in [True, False]:
             command = base_command if use_all_users else (
@@ -249,6 +281,7 @@ class UninstallViaDISMForAllUsers:
                         error=str(e))
                 )
                 self.logger.error(f"An Error Occurred While Uninstalling via Windows PowerShell: {e}")
+                success = False
                 continue
 
             # Parse package names from stdout (one PackageFullName per line).
@@ -284,6 +317,9 @@ class UninstallViaDISMForAllUsers:
                     + self._format_error_output(self.app_translator, result.stdout, result.stderr, use_localized=False,
                                                 returncode=result.returncode)
                 )
+                success = False
+
+        return success
 
     @staticmethod
     def _get_config_cache_dir_paths():
@@ -783,7 +819,7 @@ class UninstallViaDISMForAllUsers:
             # (type, root, key_path, pattern)
             # type="value": Delete values whose name matches pattern.
 
-            # Program Compatibility Assistant
+            # Program Compatibility Assistant Store (PCA)
             ("value", win32con.HKEY_CURRENT_USER,
              r"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Compatibility Assistant\Store",
              r"C:\Program Files\WindowsApps\Microsoft.MicrosoftPCManager_*_8wekyb3d8bbwe\PCManager\MSPCManager.exe"),
@@ -816,8 +852,12 @@ class UninstallViaDISMForAllUsers:
              "Microsoft.PCManager_*_8wekyb3d8bbwe"),
         ]
 
-    def _advanced_registries(self):
-        removed_items, errors = self._advanced_registries_in_process(self._get_advanced_registry_specs())
+    def _advanced_registries(self, safe_clean=False):
+        specs = self._get_advanced_registry_specs()
+        if safe_clean:
+            specs = [spec for spec in specs if spec[1] == win32con.HKEY_CURRENT_USER]
+
+        removed_items, errors = self._advanced_registries_in_process(specs)
         self._log_advanced_registry_result(removed_items, errors)
 
     def _advanced_registries_in_process(self, specs):
@@ -916,11 +956,13 @@ class UninstallViaDISMForAllUsers:
                 )
             )
 
-    def _advanced_registries_with_ownership(self):
+    def _advanced_registries_with_ownership(self, safe_clean=False):
         removed_items = []
         errors = []
 
         specs = self._get_advanced_registry_specs()
+        if safe_clean:
+            specs = [spec for spec in specs if spec[1] == win32con.HKEY_CURRENT_USER]
 
         # NSudo runs as TrustedInstaller, HKCU will point to its own hive,
         # and user-level items can only be handled within the process.

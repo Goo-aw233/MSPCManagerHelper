@@ -641,7 +641,8 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
             app_translator=self.app_translator,
             log_callback=self.events_textbox.log_to_events,
             image_type=self.uninstall_image_var.get(),
-            selected_cleanup_options=selected_cleanup_options
+            selected_cleanup_options=selected_cleanup_options,
+            run_on_ui_thread=self._run_on_ui_thread
         )
 
         self._run_operation(
@@ -745,7 +746,8 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
             logger=self.logger,
             app_translator=self.app_translator,
             log_callback=self.events_textbox.log_to_events,
-            selected_cleanup_options=selected_cleanup_options
+            selected_cleanup_options=selected_cleanup_options,
+            run_on_ui_thread=self._run_on_ui_thread
         )
 
         self._run_operation(
