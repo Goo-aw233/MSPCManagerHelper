@@ -1,9 +1,11 @@
 """Path Resolution Fallback Chain
 
-Environment Variable > Known Folder API > Hardcoded Default:
-- Prefer the environment variable (e.g. %ProgramData%).
-- If missing, resolve via the Win32 Known Folder API (SHGetKnownFolderPath, ctypes → shell32).
-- If that also fails, fall back to a hardcoded default based on the system drive.
+Known Folder API > Hardcoded Default:
+- Resolve via the Win32 Known Folder API (SHGetKnownFolderPath, ctypes → shell32).
+- If the lookup returns nothing or raises, log a warning and fall back to a hardcoded
+  default based on the system drive; exceptions are never propagated to callers.
+
+KNOWNFOLDERID Ref: https://learn.microsoft.com/windows/win32/shell/knownfolderid
 """
 
 import ctypes
@@ -14,8 +16,43 @@ from ctypes import wintypes
 from pathlib import Path
 
 
+class _GUID(ctypes.Structure):
+    _fields_ = [
+        ("Data1", wintypes.DWORD),
+        ("Data2", wintypes.WORD),
+        ("Data3", wintypes.WORD),
+        ("Data4", wintypes.BYTE * 8),
+    ]
+
+
+def _guid_from_string(guid: str) -> _GUID:
+    # GUID Struct, E.g., "F38BF404-1D43-42F2-9305-67DE0B28FC23" (%SystemRoot%)
+    parts = guid.strip("{}").split("-")
+    return _GUID(
+        int(parts[0], 16),
+        int(parts[1], 16),
+        int(parts[2], 16),
+        (wintypes.BYTE * 8)(*bytes.fromhex(parts[3] + parts[4])),
+    )
+
+
+_shell32 = ctypes.windll.shell32
+_shell32.SHGetKnownFolderPath.argtypes = [
+    ctypes.POINTER(_GUID),
+    wintypes.DWORD,
+    wintypes.HANDLE,
+    ctypes.POINTER(ctypes.c_wchar_p),
+]
+_shell32.SHGetKnownFolderPath.restype = ctypes.HRESULT
+
+_ole32 = ctypes.windll.ole32
+# Explicitly declare c_void_p to prevent pointers from being truncated to 32 bits on 64-bit OS.
+_ole32.CoTaskMemFree.argtypes = [ctypes.c_void_p]
+_ole32.CoTaskMemFree.restype = None
+
+
 class PathResolver:
-    """Resolver for key Windows system paths (env var → Known Folder API → hardcoded fallback)."""
+    """Resolver for key Windows system paths (Known Folder API → hardcoded fallback)."""
 
     # Known Folder GUIDs (KNOWNFOLDERID)
     _FOLDERID_WINDOWS = "F38BF404-1D43-42F2-9305-67DE0B28FC23"
@@ -24,58 +61,37 @@ class PathResolver:
     _FOLDERID_PROGRAM_FILES = "905e63b6-c1bf-494e-b29c-65b732d3d21a"
     _FOLDERID_PROGRAM_FILES_X86 = "7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E"
     _FOLDERID_PROFILE = "5E6C858F-0E22-4760-9AFE-EA3317B67173"
+    _FOLDERID_SYSTEM = "1AC14E77-02E7-4E5D-B744-2EB1AE5198B7"
 
     @staticmethod
-    def _known_folder(guid):
+    def _known_folder(guid: str):
         """Query a Known Folder path via SHGetKnownFolderPath (shell32, ctypes)."""
-        try:
-            class GUID(ctypes.Structure):
-                _fields_ = [
-                    ("Data1", wintypes.DWORD),
-                    ("Data2", wintypes.WORD),
-                    ("Data3", wintypes.WORD),
-                    ("Data4", wintypes.BYTE * 8),
-                ]
-
-            # "62AB5D82-FDC1-4DC3-A9DD-070D1D495D97" -> GUID struct
-            parts = guid.strip("{}").split("-")
-            folder_id = GUID(
-                int(parts[0], 16),
-                int(parts[1], 16),
-                int(parts[2], 16),
-                (wintypes.BYTE * 8)(*bytes.fromhex(parts[3] + parts[4])),
-            )
-
-            shell32 = ctypes.windll.shell32
-            shell32.SHGetKnownFolderPath.argtypes = [
-                ctypes.POINTER(GUID),
-                wintypes.DWORD,
-                wintypes.HANDLE,
-                ctypes.POINTER(ctypes.c_wchar_p),
-            ]
-            shell32.SHGetKnownFolderPath.restype = ctypes.c_long
-
-            path_ptr = ctypes.c_wchar_p()
-            if shell32.SHGetKnownFolderPath(
-                ctypes.byref(folder_id), 0, None, ctypes.byref(path_ptr)
-            ) != 0:
-                return None
-            try:
-                path = path_ptr.value
-                return Path(path) if path else None
-            finally:
-                ctypes.windll.ole32.CoTaskMemFree(path_ptr)
-        except Exception:
+        folder_id = _guid_from_string(guid)
+        path_ptr = ctypes.c_wchar_p()
+        hr = _shell32.SHGetKnownFolderPath(
+            ctypes.byref(folder_id), 0, None, ctypes.byref(path_ptr)
+        )
+        if hr != 0:
             return None
+        try:
+            path = path_ptr.value
+            return Path(path) if path else None
+        finally:
+            _ole32.CoTaskMemFree(ctypes.cast(path_ptr, ctypes.c_void_p))
 
     @staticmethod
-    def _resolve(env_names, known_folder_guid, fallback):
-        """Resolve a path using env vars, then Known Folder API, then a hardcoded fallback."""
-        for name in env_names:
-            value = os.environ.get(name)
-            if value:
-                return Path(value)
-        path = PathResolver._known_folder(known_folder_guid)
+    def _resolve(known_folder_guid, fallback):
+        """Resolve a path using the Known Folder API, then a hardcoded fallback."""
+        try:
+            path = PathResolver._known_folder(known_folder_guid)
+        except Exception as e:
+            from .app_logger import AppLogger
+
+            AppLogger.get_logger().warning(
+                f"Known Folder ID Lookup Failed: {known_folder_guid} ({e}), Using Fallback",
+                exc_info=True,
+            )
+            return fallback()
         if path:
             return path
         return fallback()
@@ -94,7 +110,6 @@ class PathResolver:
     def system_root():
         """Windows directory (e.g. C:\\Windows)."""
         return PathResolver._resolve(
-            ("SystemRoot", "WinDir"),
             PathResolver._FOLDERID_WINDOWS,
             lambda: PathResolver.system_drive() / "Windows",
         )
@@ -104,7 +119,6 @@ class PathResolver:
     def program_data():
         """Common application data directory (e.g. C:\\ProgramData)."""
         return PathResolver._resolve(
-            ("ProgramData",),
             PathResolver._FOLDERID_PROGRAM_DATA,
             lambda: PathResolver.system_drive() / "ProgramData",
         )
@@ -114,7 +128,6 @@ class PathResolver:
     def local_app_data():
         """Current user's local application data (e.g. C:\\Users\\<user>\\AppData\\Local)."""
         return PathResolver._resolve(
-            ("LocalAppData",),
             PathResolver._FOLDERID_LOCAL_APP_DATA,
             lambda: Path.home() / "AppData" / "Local",
         )
@@ -124,7 +137,6 @@ class PathResolver:
     def program_files():
         """64-bit Program Files directory (e.g. C:\\Program Files)."""
         return PathResolver._resolve(
-            ("ProgramFiles",),
             PathResolver._FOLDERID_PROGRAM_FILES,
             lambda: PathResolver.system_drive() / "Program Files",
         )
@@ -134,7 +146,6 @@ class PathResolver:
     def program_files_x86():
         """32-bit Program Files directory (e.g. C:\\Program Files (x86))."""
         return PathResolver._resolve(
-            ("ProgramFiles(x86)",),
             PathResolver._FOLDERID_PROGRAM_FILES_X86,
             lambda: PathResolver.system_drive() / "Program Files (x86)",
         )
@@ -144,7 +155,6 @@ class PathResolver:
     def user_profile():
         """Current user's profile directory (e.g. C:\\Users\\<user>)."""
         return PathResolver._resolve(
-            ("UserProfile",),
             PathResolver._FOLDERID_PROFILE,
             lambda: Path.home(),
         )
@@ -153,7 +163,10 @@ class PathResolver:
     @functools.lru_cache(maxsize=None)
     def system32():
         """System32 directory (e.g. C:\\Windows\\System32)."""
-        return PathResolver.system_root() / "System32"
+        return PathResolver._resolve(
+            PathResolver._FOLDERID_SYSTEM,
+            lambda: PathResolver.system_root() / "System32",
+        )
 
 
 class WindowsUtilities:
@@ -164,7 +177,7 @@ class WindowsUtilities:
     search (shutil.which); if still not found, the bare name is returned as-is.
     """
 
-    # Normalized name (lowercase, with .exe) → relative path under System32
+    # File names under System32 (keys are in lowercase, with file extensions).
     _RELATIVE_PATHS = {
         "dism.exe": "Dism.exe",
         "cmd.exe": "cmd.exe",
@@ -172,7 +185,7 @@ class WindowsUtilities:
         "sc.exe": "sc.exe",
         "sfc.exe": "sfc.exe",
         "taskkill.exe": "taskkill.exe",
-        "powershell.exe": "WindowsPowerShell/v1.0/powershell.exe",
+        "powershell.exe": r"WindowsPowerShell\v1.0\powershell.exe",
     }
 
     @staticmethod
