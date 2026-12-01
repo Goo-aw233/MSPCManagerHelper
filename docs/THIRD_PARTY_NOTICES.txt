@@ -127,7 +127,7 @@ express Statement of Purpose.
 
 
 certifi
-2026.10.23
+2026.11.20
 Mozilla Public License 2.0 (MPL 2.0)
 Kenneth Reitz
 https://github.com/certifi/python-certifi
@@ -154,7 +154,7 @@ one at http://mozilla.org/MPL/2.0/.
 
 
 charset-normalizer
-3.5.2
+3.5.3
 MIT
 "Ahmed R. TAHRI" <tahri.ahmed@proton.me>
 https://github.com/jawah/charset_normalizer/blob/master/CHANGELOG.md
@@ -305,7 +305,7 @@ THE SOFTWARE.
 
 
 packaging
-26.3
+26.4
 Apache-2.0 OR BSD-2-Clause
 Donald Stufft <donald@stufft.io>
 https://github.com/pypa/packaging
@@ -1763,7 +1763,7 @@ https://github.com/pywinrt/pywinrt
 
 
 winrt-runtime
-4.1.0
+4.2.1
 MIT
 UNKNOWN
 https://github.com/pywinrt/pywinrt

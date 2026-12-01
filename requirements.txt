@@ -1,5 +1,5 @@
-certifi==2026.10.23
-charset-normalizer==3.5.2
+certifi==2026.11.20
+charset-normalizer==3.5.3
 CTkToolTip==0.9
 customtkinter==6.0.0
 darkdetect==0.8.0
@@ -12,7 +12,7 @@ requests==2.34.2
 typing_extensions==4.16.0
 urllib3==2.8.0
 win11toast==0.36.3
-winrt-runtime==4.1.0
+winrt-runtime==4.2.1
 winrt-Windows.Data.Xml.Dom==4!10.0.28000.2957
 winrt-Windows.Foundation==4!10.0.28000.2957
 winrt-Windows.Foundation.Collections==4!10.0.28000.2957
