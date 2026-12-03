@@ -66,6 +66,18 @@ class BaseInfoPageFrame(customtkinter.CTkFrame):
         self.scroll_frame.grid(row=1, column=0, sticky="nsew", padx=0, pady=0)
         self.scroll_frame.grid_columnconfigure(0, weight=1)
 
+    def _register_operation_cards(self):
+        # All pages (including BaseInfoPageFrame) share the same registration entry
+        # to ensure that the operation lock can uniformly disable and restore executable cards.
+        for card, refresh in getattr(self, "_operation_cards", ()):
+            task_coordinator.register(self, card, refresh)
+
+    def destroy(self):
+        # First unregister and then destroy, to avoid the coordinator
+        # referencing controls of a page that has already been destroyed.
+        task_coordinator.unregister_page(self)
+        super().destroy()
+
 
 class BaseFuncPageFrame(BaseInfoPageFrame):
     """USAGE EXAMPLE:
@@ -174,12 +186,23 @@ class BaseFuncPageFrame(BaseInfoPageFrame):
             # recompute its own state before running the caller's completion
             # callback.
             task_coordinator.release()
-            task_coordinator.restore_all()
-            if on_completion:
-                on_completion()
-            self._on_operation_completed()
+            try:
+                task_coordinator.restore_all()
+                if on_completion:
+                    on_completion()
+            finally:
+                self._on_operation_completed()
 
-        OperationRunner.run(self, operation_func, operation_name_key, _on_completion)
+        def _on_ui_dispatch_failed():
+            # Only release the global lock when the page has been destroyed and the UI callback cannot be invoked;
+            # this fallback runs on the worker thread and must not touch controls.
+            task_coordinator.release()
+            self.logger.warning(
+                f"Operation '{operation_name}' completed but its UI callback could not be dispatched; "
+                "the global operation lock was released without refreshing the destroyed page.")
+
+        OperationRunner.run(
+            self, operation_func, operation_name_key, _on_completion, _on_ui_dispatch_failed)
 
     def _run_on_ui_thread(self, func):
         """Run a callable on Tk's main thread and return its result.
@@ -207,18 +230,6 @@ class BaseFuncPageFrame(BaseInfoPageFrame):
         if "error" in result:
             raise result["error"]
         return result.get("value")
-
-    def _register_operation_cards(self):
-        # Register every (card, refresh) pair so the global operation lock can
-        # disable all cards while one operation runs and restore them after.
-        for card, refresh in getattr(self, "_operation_cards", ()):
-            task_coordinator.register(self, card, refresh)
-
-    def destroy(self):
-        # First unregister and then destroy, to ensure that the registry
-        # does not strongly reference a page that has been destroyed.
-        task_coordinator.unregister_page(self)
-        super().destroy()
 
     def _on_operation_completed(self):
         """Hook invoked on the main thread after every operation completes.

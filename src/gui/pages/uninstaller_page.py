@@ -1,4 +1,5 @@
 import tkinter
+import tkinter.filedialog
 
 import customtkinter
 from CTkToolTip import CTkToolTip
@@ -625,6 +626,19 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
         self._refresh_dism_advanced_select_all_state()
 
     def _run_uninstall_via_dism_all_users(self):
+        image_type = self.uninstall_image_var.get()
+
+        offline_image_path = None
+        if image_type == "offline_image":
+            offline_image_path = tkinter.filedialog.askdirectory(
+                title=self.app_translator.translate("modules.common.select_offline_image_dir")
+            )
+            if not offline_image_path:
+                self.events_textbox.log_to_events(
+                    self.app_translator.translate("pages.common.canceled_operation"))
+                self.logger.info("The operation was canceled by the user.")
+                return
+
         self.uninstall_via_dism_all_users_card.configure(state="disabled")
         self.update_idletasks()
 
@@ -640,9 +654,10 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
             logger=self.logger,
             app_translator=self.app_translator,
             log_callback=self.events_textbox.log_to_events,
-            image_type=self.uninstall_image_var.get(),
+            image_type=image_type,
             selected_cleanup_options=selected_cleanup_options,
-            run_on_ui_thread=self._run_on_ui_thread
+            run_on_ui_thread=self._run_on_ui_thread,
+            offline_image_path=offline_image_path
         )
 
         self._run_operation(

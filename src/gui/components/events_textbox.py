@@ -1,5 +1,7 @@
 import customtkinter
 
+from core import AppLogger
+
 from .widgets.content_menu import ContentMenu
 
 
@@ -68,7 +70,12 @@ class EventsTextbox:
         self.content_menu.clear_content()
 
     def log_to_events(self, message):
-        self.parent.after(0, self._append_to_events_textbox, message)
+        # The interface log is for display purposes only. When scheduling fails,
+        # discard the entry and record a warning to avoid interrupting the business thread.
+        try:
+            self.parent.after(0, self._append_to_events_textbox, message)
+        except Exception as e:
+            AppLogger.get_logger().warning(f"Failed to Dispatch Events Textbox Log: {e}")
 
     def _append_to_events_textbox(self, message):
         self.textbox.configure(state="normal")

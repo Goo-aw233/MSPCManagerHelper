@@ -10,7 +10,7 @@ class TaskCoordinator:
     their executable action cards (along with the state-refresh callback that
     recomputes the card's enabled/disabled state) via ``register``. Entries
     are removed via ``unregister_page`` when a page is destroyed
-    (``BaseFuncPageFrame.destroy``). The registry holds no references to
+    (``BaseInfoPageFrame.destroy``). The registry holds no references to
     destroyed pages.
 
     While an operation is running:

@@ -3,7 +3,6 @@ import shutil
 import subprocess
 import tempfile
 import time
-import tkinter.filedialog
 import tkinter.messagebox
 from pathlib import Path
 
@@ -23,7 +22,7 @@ class UninstallViaDISMForAllUsers:
     PACKAGE_NAME_LEGACY = "Microsoft.PCManager"
 
     def __init__(self, logger, app_translator, log_callback, image_type="online_image", selected_cleanup_options=None,
-                 run_on_ui_thread=None):
+                 run_on_ui_thread=None, offline_image_path=None):
         self.logger = logger
         self.app_translator = app_translator
         self.log_callback = log_callback
@@ -31,6 +30,7 @@ class UninstallViaDISMForAllUsers:
         self.selected_cleanup_options = selected_cleanup_options if selected_cleanup_options else {}
         self.nsudo_path = AppResources.nsudo_path()
         self.run_on_ui_thread = run_on_ui_thread
+        self.offline_image_path = offline_image_path
 
     def _log(self, message):
         if self.log_callback:
@@ -125,9 +125,7 @@ class UninstallViaDISMForAllUsers:
     def _uninstall_via_dism(self) -> bool:
         # Determine Image Type
         if self.image_type == "offline_image":
-            image_path = tkinter.filedialog.askdirectory(
-                title=self.app_translator.translate("modules.common.select_offline_image_dir")
-            )
+            image_path = self.offline_image_path
             if not image_path:
                 self._log(self.app_translator.translate("pages.common.canceled_operation"))
                 self.logger.info("The operation was canceled by the user.")

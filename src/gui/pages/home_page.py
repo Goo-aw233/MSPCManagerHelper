@@ -418,10 +418,6 @@ class HomePage(BaseInfoPageFrame, HomePageWidgets):
             verb="runas"
         )
 
-    def _register_operation_cards(self):
-        for card, refresh in getattr(self, "_operation_cards", ()):
-            task_coordinator.register(self, card, refresh)
-
     def _refresh_run_as_administrator_state(self):
         self._set_card_state(
             self.run_as_administrator_card,

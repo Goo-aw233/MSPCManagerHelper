@@ -3,7 +3,7 @@ import threading
 
 class OperationRunner:
     @staticmethod
-    def run(page_instance, operation_func, operation_name_key, on_completion=None):
+    def run(page_instance, operation_func, operation_name_key, on_completion=None, on_ui_dispatch_failed=None):
         page_instance.tabview.set(page_instance.events_tab_name)
         operation_name = page_instance.app_translator.translate(operation_name_key)
         message = (page_instance.app_translator.translate("pages.common.executing_operation").format(
@@ -36,13 +36,17 @@ class OperationRunner:
                 if on_completion:
                     try:
                         page_instance.after(0, on_completion)
-                    except Exception:
-                        # The page may have been destroyed, and the completion callback
-                        # failed to be dispatched to the main thread. Execute the callback
-                        # directly to ensure the global operation lock is always released.
-                        try:
-                            on_completion()
-                        except Exception:
-                            pass
+                    except Exception as e:
+                        # The page may have been destroyed, so the UI callback
+                        # cannot return to the main thread. Only hand control to
+                        # the failure hook, which releases the global lock without
+                        # touching any widget from this worker thread.
+                        page_instance.logger.warning(
+                            f"Failed to Dispatch Completion Callback to Main Thread: {e}")
+                        if on_ui_dispatch_failed:
+                            try:
+                                on_ui_dispatch_failed()
+                            except Exception:
+                                pass
 
         threading.Thread(target=_thread_target, daemon=True).start()
