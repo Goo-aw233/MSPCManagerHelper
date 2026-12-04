@@ -1,5 +1,4 @@
 import queue
-import sys
 import threading
 
 import customtkinter
@@ -426,4 +425,4 @@ class HomePage(BaseInfoPageFrame, HomePageWidgets):
 
     def _exit_app(self):
         self.logger.info("The app is exiting via the exit button...")
-        sys.exit(0)
+        self.winfo_toplevel().request_exit()

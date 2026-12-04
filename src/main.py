@@ -6,6 +6,7 @@ from core.app_translator import AppTranslator
 from core.app_user_model_id import AppUserModelID
 from core.cleanup_after_exit import CleanupAfterExit
 from gui import HelpWindow, MainWindow
+from gui.components import task_coordinator
 from handlers.shared import RestartProgram
 
 
@@ -37,6 +38,14 @@ def _request_run_as_administrator():
     )
 
 
+def _cleanup_after_exit():
+    if task_coordinator.is_busy():
+        AppLogger.get_logger().warning(
+            f"Skip Exit Cleanup: Operation '{task_coordinator.current_operation()}' is still running.")
+        return
+    CleanupAfterExit.cleanup_all()
+
+
 def main():
     if AdvancedStartup.is_runas():
         # A successful elevated restart exits this process (SystemExit inside
@@ -46,7 +55,7 @@ def main():
     if AdvancedStartup.is_open_help_window():
         app = HelpWindow()
     else:
-        atexit.register(CleanupAfterExit.cleanup_all)
+        atexit.register(_cleanup_after_exit)
         AppUserModelID.register()
         app = MainWindow()
     app.mainloop()

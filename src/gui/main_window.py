@@ -20,7 +20,8 @@ from core import (
 )
 from gui.components import (
     CTkNavButton,
-    FLUENT_ICONS
+    FLUENT_ICONS,
+    task_coordinator
 )
 from gui.pages import (
     AboutPage,
@@ -106,6 +107,9 @@ class MainWindow(customtkinter.CTk):
             self.logger.info(f"Window Icon: {icon_path}")
 
         self._set_window_geometry()
+
+        # Set the window close protocol to call the request_exit method, which handles cleanup and exit logic.
+        self.protocol("WM_DELETE_WINDOW", self.request_exit)
 
         # Set font family.
         language = getattr(self, "language", "").lower()
@@ -422,6 +426,27 @@ class MainWindow(customtkinter.CTk):
         """Refresh the Home page's Microsoft PC Manager version display."""
         if self.home_page is not None and self.home_page.winfo_exists():
             self.home_page.refresh_mspcm_version_info()
+
+    def request_exit(self):
+        if not task_coordinator.is_busy():
+            self.destroy()
+            return
+
+        operation_name = task_coordinator.current_operation()
+        self.logger.warning(
+            f"Exit requested while operation '{operation_name}' is still running.")
+        force_exit = messagebox.askyesno(
+            self.app_translator.translate("common.warning"),
+            self.app_translator.translate("core.forced_exit_confirmation_message").format(
+                operation_name=operation_name),
+            icon="warning",
+            default="no"
+        )
+        if not force_exit:
+            self.logger.info("Exit canceled; the running operation continues.")
+            return
+        self.logger.warning("Forcing exit; exit cleanup will be skipped.")
+        self.destroy()
 
     def refresh_ui(self):
         # If a refresh is already running, set a pending flag and return.

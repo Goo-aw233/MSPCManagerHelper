@@ -26,6 +26,7 @@
     "administrator_protection_enabled_message": "「系統管理員保護」已啟用，部分功能將被禁用。請關閉「系統管理員保護」並重新啟動電腦後重試。",
     "administrator_required_message": "MSPCManagerHelper 未以系統管理員身分執行，部分功能將被禁用。請以系統管理員身分重新執行應用程式。",
     "administrator_required_title": "需要系統管理員權限",
+    "forced_exit_confirmation_message": "目前有操作 ({operation_name}) 正在執行。\n強制退出只會關閉本程式，背景工作不會被終止，且無法再查看進度與結果。\n\n這可能留下未完成的残留項，是否繼續強制退出？",
     "narrator_enabled_message": "螢幕閱讀程式 (如講述人) 正在執行，MSPCManagerHelper 暫不支援螢幕閱讀程式。請尋求其他人員協助以繼續。",
     "not_windows_nt_based_os_message": "作業系統不是基於 Windows NT 的作業系統，應用程式將退出。",
     "some_windows_utilities_unavailable_message": "某些 Windows 實用程式不可用，部分功能將被禁用。詳情請參閱記錄檔。\n記錄檔位置：{log_file_path}",

@@ -25,6 +25,7 @@
     "administrator_protection_enabled_message": "Administrator Protection is enabled, some features will be disabled. Please turn off Administrator Protection and restart the PC before trying again.",
     "administrator_required_message": "MSPCManagerHelper is not running as administrator, some features will be disabled. Please run the application as administrator.",
     "administrator_required_title": "Run as Administrator Required",
+    "forced_exit_confirmation_message": "An operation ({operation_name}) is currently running.\nForcing exit only closes the app; the background task will not be terminated, with no further progress or results visible.\n\nThis may also leave unfinished leftovers. Do you want to continue force exit?",
     "narrator_enabled_message": "A screen reader (such as Narrator) is currently running, MSPCManagerHelper does not currently support screen readers. Please seek assistance from others to continue.",
     "not_windows_nt_based_os_message": "The operating system is not a Windows NT-based operating system, the application will exit.",
     "some_windows_utilities_unavailable_message": "Some Windows utilities are unavailable, some features will be disabled. For more details, please check the log file.\nLog File Location: {log_file_path}",
