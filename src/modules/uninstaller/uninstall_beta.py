@@ -16,6 +16,8 @@ from core import (
     WindowsUtilities
 )
 
+MONITOR_OVERALL_TIMEOUT_SECONDS = 900.0
+
 
 class UninstallBeta:
     def __init__(self, logger, app_translator, log_callback, selected_cleanup_options=None):
@@ -91,15 +93,17 @@ class UninstallBeta:
                 continue
         return matched_pids
 
-    def monitor_uninstall(self, ppid, child_pattern="Uninst*.exe", exe_path=None, check_interval=2.0, timeout=2.0):
+    def monitor_uninstall(self, ppid, child_pattern="Uninst*.exe", exe_path=None, check_interval=2.0,
+                          capture_timeout=2.0, overall_timeout=MONITOR_OVERALL_TIMEOUT_SECONDS):
         self.logger.info(
-            f"Monitoring Uninstall Process: Parent PID = {ppid}, Child Pattern = {child_pattern}, EXE Path = {exe_path}")
+            f"Monitoring Uninstall Process: Parent PID = {ppid}, Child Pattern = {child_pattern}, "
+            f"EXE Path = {exe_path}, Overall Timeout = {overall_timeout}s")
         # Store all target child PIDs to monitor
         target_pids = set()
 
         # Phase 1: Capture child processes through direct parent-child relationship.
-        start_time = time.time()
-        while time.time() - start_time < timeout:
+        start_time = time.monotonic()
+        while time.monotonic() - start_time < capture_timeout:
             try:
                 parent = psutil.Process(ppid)
                 children = parent.children(recursive=False)
@@ -144,6 +148,8 @@ class UninstallBeta:
         process_word = "Process" if len(target_pids) == 1 else "Processes"
         self.logger.info(f"Starting to Monitor {len(target_pids)} Target {process_word}: {sorted(target_pids)}")
         # Phase 3: Continuously monitor all target child processes, waiting for them to exit.
+
+        deadline = time.monotonic() + overall_timeout
         while True:
             for pid in list(target_pids):
                 try:
@@ -166,6 +172,12 @@ class UninstallBeta:
                     self.logger.info(
                         "All target processes have exited but the uninstaller executable still exists, indicating a potential cancellation.")
                     return False
+            if time.monotonic() >= deadline:
+                self._log(self.app_translator.translate("modules.uninstaller.uninstallation_not_completed"))
+                self.logger.warning(
+                    f"Monitoring exceeded the overall timeout of {overall_timeout} seconds; "
+                    f"remaining PIDs: {sorted(target_pids)}")
+                return False
             time.sleep(check_interval)
 
     def _uninstall_beta(self):
@@ -178,14 +190,25 @@ class UninstallBeta:
                 self.logger.error("Microsoft PC Manager beta uninstaller not found.")
                 return False
 
-            result = subprocess.Popen([uninstaller_path], 
-                                      stdout=subprocess.PIPE, 
-                                      stderr=subprocess.PIPE)
+            result = subprocess.Popen(
+                [uninstaller_path],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL
+            )
 
             ppid = result.pid
             self._log(self.app_translator.translate("modules.uninstaller.waiting_for_uninstaller"))
             self.logger.info("Waiting for Microsoft PC Manager beta uninstaller to start...")
-            is_uninstall = self.monitor_uninstall(ppid = ppid, child_pattern = "Uninst*.exe", exe_path = uninstaller_path)
+            try:
+                is_uninstall = self.monitor_uninstall(
+                    ppid=ppid, child_pattern="Uninst*.exe", exe_path=uninstaller_path)
+            finally:
+                exit_code = result.poll()
+                if exit_code is None:
+                    self.logger.warning(
+                        "Beta uninstaller process is still running after monitoring ended; leaving it alive.")
+                else:
+                    self.logger.info(f"Beta uninstaller process exited with code: {exit_code}")
             if is_uninstall:
                 self._log(self.app_translator.translate("modules.uninstaller.uninstall_via_uninstaller_successfully"))
             return is_uninstall
