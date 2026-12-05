@@ -463,6 +463,7 @@
       "basic_cleanup": "基础清理",
       "basic_config_cache_dirs": "配置及缓存文件夹",
       "basic_registries": "注册表",
+      "silent_uninstall": "静默卸载",
       "uninstall_beta": "卸载公测版",
       "uninstall_beta_desc": "卸载微软电脑管家公测版。",
       "uninstall_edge": "Microsoft Edge",

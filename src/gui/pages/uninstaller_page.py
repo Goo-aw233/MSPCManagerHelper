@@ -424,6 +424,14 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
         )
         self.uninstall_beta_checkbox_basic_cleanup.grid(row=0, column=0, sticky="w", padx=10, pady=5)
 
+        # Silent Uninstall
+        self.uninstall_beta_checkbox_silent_uninstall = customtkinter.CTkCheckBox(
+            self.uninstall_beta_options_frame,
+            text=self.app_translator.translate("pages.uninstaller.silent_uninstall"),
+            font=customtkinter.CTkFont(family=self.font_family, weight="bold")
+        )
+        self.uninstall_beta_checkbox_silent_uninstall.grid(row=0, column=1, sticky="w", padx=10, pady=5)
+
         # Basic Select All
         self.uninstall_beta_checkbox_basic_select_all = customtkinter.CTkCheckBox(
             self.uninstall_beta_options_frame,
@@ -897,7 +905,8 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
             logger=self.logger,
             app_translator=self.app_translator,
             log_callback=self.events_textbox.log_to_events,
-            selected_cleanup_options=selected_cleanup_options
+            selected_cleanup_options=selected_cleanup_options,
+            silent_uninstall=self.uninstall_beta_checkbox_silent_uninstall.get() == 1
         )
 
         self._run_operation(

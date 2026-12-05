@@ -20,11 +20,12 @@ MONITOR_OVERALL_TIMEOUT_SECONDS = 900.0
 
 
 class UninstallBeta:
-    def __init__(self, logger, app_translator, log_callback, selected_cleanup_options=None):
+    def __init__(self, logger, app_translator, log_callback, selected_cleanup_options=None, silent_uninstall=False):
         self.logger = logger
         self.app_translator = app_translator
         self.log_callback = log_callback
         self.selected_cleanup_options = selected_cleanup_options if selected_cleanup_options else {}
+        self.silent_uninstall = silent_uninstall
         self.nsudo_path = AppResources.nsudo_path()
 
     def _log(self, message):
@@ -183,15 +184,24 @@ class UninstallBeta:
     def _uninstall_beta(self):
         try:
             uninstaller_path = PathResolver.program_files() / "Microsoft PC Manager" / "Uninst.exe"
-            self._log(self.app_translator.translate("modules.common.file_path").format(file_path=uninstaller_path))
-            self.logger.info(f"Attempting to Execute Microsoft PC Manager Beta Uninstaller at: {uninstaller_path}")
+            path_line = self.app_translator.translate("modules.common.file_path").format(file_path=uninstaller_path)
+            if self.silent_uninstall:
+                path_line += "\n" + self.app_translator.translate("pages.uninstaller.silent_uninstall")
+            self._log(path_line)
+            self.logger.info(
+                f"Attempting to Execute Microsoft PC Manager Beta Uninstaller at: {uninstaller_path}\n"
+                f"Silent Uninstall: {self.silent_uninstall}")
             if not uninstaller_path.exists():
                 self._log(self.app_translator.translate("modules.uninstaller.uninstaller_not_found"))
                 self.logger.error("Microsoft PC Manager beta uninstaller not found.")
                 return False
 
+            uninstall_command = [uninstaller_path]
+            if self.silent_uninstall:
+                uninstall_command.append("/s")
+
             result = subprocess.Popen(
-                [uninstaller_path],
+                uninstall_command,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL
             )

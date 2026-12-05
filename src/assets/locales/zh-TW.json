@@ -463,6 +463,7 @@
       "basic_cleanup": "基本清理",
       "basic_config_cache_dirs": "配置與快取資料夾",
       "basic_registries": "登錄值",
+      "silent_uninstall": "靜默解除安裝",
       "uninstall_beta": "解除安裝 Beta 版",
       "uninstall_beta_desc": "解除安裝 Microsoft 電腦管家 Beta。",
       "uninstall_edge": "Microsoft Edge",

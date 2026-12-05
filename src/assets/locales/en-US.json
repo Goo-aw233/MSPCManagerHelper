@@ -462,6 +462,7 @@
       "basic_cleanup": "Basic Cleanup",
       "basic_config_cache_dirs": "Config & Cache Directories",
       "basic_registries": "Registries",
+      "silent_uninstall": "Silent Uninstall",
       "uninstall_beta": "Uninstall Public Beta Version",
       "uninstall_beta_desc": "Uninstall Microsoft PC Manager Public Beta.",
       "uninstall_edge": "Microsoft Edge",
