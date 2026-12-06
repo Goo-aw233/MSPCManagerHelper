@@ -545,9 +545,6 @@ class InstallerPage(BaseFuncPageFrame, BaseWidgets):
         self._set_card_state(self.install_via_msstore_card, "normal")
 
     def _run_install_via_msstore(self):
-        self.install_via_msstore_card.configure(state="disabled")
-        self.update_idletasks()
-
         worker = InstallViaMicrosoftStore(
             logger=self.logger,
             app_translator=self.app_translator,
@@ -584,9 +581,6 @@ class InstallerPage(BaseFuncPageFrame, BaseWidgets):
         self._set_card_state(self.install_webview2_card, "normal")
 
     def _run_install_webview2(self):
-        self.install_webview2_card.configure(state="disabled")
-        self.update_idletasks()
-
         worker = InstallMicrosoftEdgeWebView2Runtime(
             logger=self.logger,
             app_translator=self.app_translator,
@@ -684,9 +678,6 @@ class InstallerPage(BaseFuncPageFrame, BaseWidgets):
         self._refresh_install_via_dism_card_state()
     
     def _run_install_via_dism(self):
-        self.install_via_dism_card.configure(state="disabled")
-        self.update_idletasks()
-
         worker = InstallViaDISM(
             logger=self.logger,
             app_translator=self.app_translator,
@@ -757,9 +748,6 @@ class InstallerPage(BaseFuncPageFrame, BaseWidgets):
         self._set_card_state(self.install_via_powershell_current_user_card, "normal")
 
     def _run_install_via_powershell(self):
-        self.install_via_powershell_current_user_card.configure(state="disabled")
-        self.update_idletasks()
-
         worker = InstallViaPowerShellForCurrentUser(
             logger=self.logger,
             app_translator=self.app_translator,
@@ -815,9 +803,6 @@ class InstallerPage(BaseFuncPageFrame, BaseWidgets):
         self._set_card_state(self.reinstall_via_powershell_card, "normal")
 
     def _run_reinstall_via_powershell(self):
-        self.reinstall_via_powershell_card.configure(state="disabled")
-        self.update_idletasks()
-
         worker = ReinstallViaPowerShell(
             logger=self.logger,
             app_translator=self.app_translator,

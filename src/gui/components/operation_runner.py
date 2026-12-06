@@ -1,9 +1,12 @@
 import threading
+import time
 
 
 class OperationRunner:
     @staticmethod
     def run(page_instance, operation_func, operation_name_key, on_completion=None, on_ui_dispatch_failed=None):
+        started_at = time.perf_counter()
+
         page_instance.tabview.set(page_instance.events_tab_name)
         operation_name = page_instance.app_translator.translate(operation_name_key)
         message = (page_instance.app_translator.translate("pages.common.executing_operation").format(
@@ -20,12 +23,16 @@ class OperationRunner:
         def _thread_target():
             try:
                 operation_func()
+                elapsed = time.perf_counter() - started_at
                 page_instance.events_textbox.log_to_events(
                     "\n" + page_instance.app_translator.translate("pages.common.completed_operation").format(
                         operation_name=operation_name))
-                page_instance.logger.info(f"Completed Operation: {operation_name}")
+                page_instance.logger.info(
+                    f"Completed Operation: {operation_name} (Elapsed {elapsed:.2f}s)")
             except Exception as e:
-                page_instance.logger.error(f"Error Executing {operation_name}: {e}")
+                elapsed = time.perf_counter() - started_at
+                page_instance.logger.error(
+                    f"Error Executing {operation_name} After {elapsed:.2f}s: {e}")
                 try:
                     page_instance.events_textbox.log_to_events(f"Error: {e}")
                 except Exception:
@@ -49,4 +56,8 @@ class OperationRunner:
                             except Exception:
                                 pass
 
-        threading.Thread(target=_thread_target, daemon=True).start()
+        threading.Thread(
+            target=_thread_target,
+            name=f"operation-{operation_name_key}",
+            daemon=True,
+        ).start()

@@ -647,9 +647,6 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
                 self.logger.info("The operation was canceled by the user.")
                 return
 
-        self.uninstall_via_dism_all_users_card.configure(state="disabled")
-        self.update_idletasks()
-
         selected_cleanup_options = {
             "basic_config_cache_dirs": self.dism_checkbox_basic_config_cache_dirs.get() == 1,
             "basic_registries": self.dism_checkbox_basic_registries.get() == 1,
@@ -754,9 +751,6 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
         self._refresh_powershell_all_advanced_select_all_state()
 
     def _run_uninstall_via_powershell_all_users(self):
-        self.uninstall_via_powershell_all_users_card.configure(state="disabled")
-        self.update_idletasks()
-
         selected_cleanup_options = {
             "basic_config_cache_dirs": self.powershell_all_checkbox_basic_config_cache_dirs.get() == 1,
             "basic_registries": self.powershell_all_checkbox_basic_registries.get() == 1,
@@ -827,9 +821,6 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
         self._refresh_powershell_current_basic_select_all_state()
 
     def _run_uninstall_via_powershell_current_user(self):
-        self.uninstall_via_powershell_current_user_card.configure(state="disabled")
-        self.update_idletasks()
-
         selected_cleanup_options = {
             "basic_config_cache_dirs": self.powershell_current_checkbox_basic_config_cache_dirs.get() == 1,
             "basic_registries": self.powershell_current_checkbox_basic_registries.get() == 1,
@@ -892,9 +883,6 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
         self._refresh_uninstall_beta_basic_select_all_state()
 
     def _run_uninstall_beta(self):
-        self.uninstall_beta_card.configure(state="disabled")
-        self.update_idletasks()
-
         selected_cleanup_options = {
             "basic_config_cache_dirs": self.uninstall_beta_checkbox_basic_config_cache_dirs.get() == 1,
             "basic_registries": self.uninstall_beta_checkbox_basic_registries.get() == 1,
@@ -951,9 +939,6 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
         self._refresh_uninstall_edge_components_card_state()
 
     def _run_uninstall_edge_components(self):
-        self.uninstall_edge_components_card.configure(state="disabled")
-        self.update_idletasks()
-
         worker = UninstallEdgeComponents(
             logger=self.logger,
             app_translator=self.app_translator,

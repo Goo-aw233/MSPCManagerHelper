@@ -145,9 +145,6 @@ class MaintenancePage(BaseFuncPageFrame, BaseWidgets):
         self._refresh_collect_mspcm_logs_state()
 
     def _run_collect_mspcm_logs(self):
-        self.collect_mspcm_logs_card.configure(state="disabled")
-        self.update_idletasks()
-
         worker = CollectMSPCMLogs(
             logger=self.logger,
             app_translator=self.app_translator,

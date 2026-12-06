@@ -590,6 +590,8 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
         self._refresh_compute_hashes_state()
 
     def _run_compute_hashes(self):
+        # The file selection dialog pops up before acquiring the global lock.
+        # Disable the card first to avoid multiple dialogs being opened by repeated clicks.
         self.compute_files_hashes_card.configure(state="disabled")
         self.update_idletasks()
 
@@ -625,9 +627,6 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
             self._set_card_state(self.get_dependencies_versions_card, "disabled")
 
     def _run_get_dependencies_versions(self):
-        self.get_dependencies_versions_card.configure(state="disabled")
-        self.update_idletasks()
-
         selected_dependencies = []
         if self.checkbox_system_webview2.get() == 1:
             selected_dependencies.append("system_webview2")
@@ -764,9 +763,6 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
         self._refresh_webview2_repair_state()
 
     def _run_repair_edge_webview2_installation(self):
-        self.repair_edge_webview_2_installation_card.configure(state="disabled")
-        self.update_idletasks()
-
         selected_edge_webview2_repair_options = {
             "restore_ifeo_registry": self.checkbox_restore_ifeo_registry.get() == 1,
             "remove_edgeupdate_registry": self.checkbox_remove_edgeupdate_registry.get() == 1,
@@ -879,9 +875,6 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
             self._set_card_state(self.restart_services_card, "disabled")
 
     def _run_restart_services(self):
-        self.restart_services_card.configure(state="disabled")
-        self.update_idletasks()
-
         selected_services = {
             "stable_version": self.checkbox_stable_version.get() == 1,
             "beta_version": self.checkbox_beta_version.get() == 1,
@@ -932,7 +925,6 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
     def _run_switch_regions(self):
         region_code = self.region_code_entry.get().strip().upper()
 
-        self.switch_regions_card.configure(state="disabled")
         self._set_entry_group_state(False, self.region_code_entry)
         self.update_idletasks()
 
@@ -1003,9 +995,6 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
         self._refresh_view_security_products_state()
 
     def _run_view_installed_security_products(self):
-        self.view_installed_security_products_card.configure(state="disabled")
-        self.update_idletasks()
-
         selected_products = []
         if self.checkbox_antivirus_product.get() == 1:
             selected_products.append("antivirus")
