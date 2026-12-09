@@ -471,7 +471,7 @@ class UninstallBeta:
         local_app_data = PathResolver.local_app_data()
         program_data = PathResolver.program_data()
         system_root = PathResolver.system_root()
-        user_profile = PathResolver.user_profile()
+        user_desktop = PathResolver.user_desktop()
 
         usage_logs_patterns = [
             "*BGADefMgr*.log",
@@ -513,7 +513,7 @@ class UninstallBeta:
                 usage_logs_patterns
             ),
             (
-                user_profile / "Desktop",
+                user_desktop,
                 shortcut_patterns
             ),
             (
