@@ -98,8 +98,21 @@
       "resetting_via_windows_powershell": "Resetting via Windows PowerShell..."
     },
     "maintenance": {
+      "clearing_edgeupdate_logs_directory": "Clearing EdgeUpdate log files...",
+      "clearing_edgeupdate_logs_directory_error": "An Error Occurred While Clearing EdgeUpdate Log Directory:\n{error}",
+      "collecting_edgeupdate_logs": "Collecting EdgeUpdate logs...",
+      "compressing_edgeupdate_logs": "Compressing EdgeUpdate log folder to ZIP...",
+      "compressing_edgeupdate_logs_error": "An Error Occurred While Compressing EdgeUpdate Logs:\n{error}",
+      "copying_edgeupdate_logs_error": "An Error Occurred While Copying EdgeUpdate Logs:\n{error}",
+      "creating_edgeupdate_logs_directory_error": "Unable to create the EdgeUpdate log folder on the desktop. Please check write permissions for the desktop path.",
       "downloading_procdump": "Downloading ProcDump from Microsoft...",
       "downloading_procdump_error": "An Error Occurred While Downloading ProcDump:\n{error}",
+      "edgeupdate_logs_access_denied": "Access denied to {source}. Please run as administrator and try again.",
+      "edgeupdate_logs_collected": "EdgeUpdate logs copied to:\n{destination}",
+      "edgeupdate_logs_compressed": "EdgeUpdate logs compressed to:\n{archive}",
+      "edgeupdate_logs_directory_cleared": "EdgeUpdate log directory cleared:\n{directory}",
+      "edgeupdate_logs_found": "EdgeUpdate log files obtained from {source}:\n{files}",
+      "edgeupdate_logs_not_found": "No EdgeUpdate log files found.",
       "extracting_procdump": "Extracting {exe_name} from ProcDump package...",
       "extracting_procdump_error": "An Error Occurred While Extracting ProcDump:\n{error}",
       "local_file_not_found": "Local ProcDump file not found."
@@ -376,11 +389,19 @@
       "via_edgeupdate_tooltip": "Install Microsoft Edge WebView2 Runtime via EdgeUpdate, which does not require downloading any additional installer."
     },
     "maintenance": {
+      "clear_directory": "Clear Directory",
+      "clear_directory_tooltip": "Clear the parent directory of the log files and other related information copied this time, keeping only the ZIP archive.",
+      "collect_edgeupdate_logs": "Collect EdgeUpdate Logs",
+      "collect_edgeupdate_logs_desc": "Collect log files created by MicrosoftEdgeUpdate.exe and other related information.",
       "collect_mspcm_logs": "Collect Microsoft PC Manager Logs",
       "collect_mspcm_logs_desc": "Collect logs, dumps, and other necessary information related to Microsoft PC Manager to assist in troubleshooting.",
+      "compress_directory": "Compress Directory",
+      "compress_directory_tooltip": "Compress the parent directory of the log files and other related information copied this time into a ZIP archive.",
       "local_file": "Local File",
       "local_file_placeholder": "Select a local ProcDump executable file signed by Microsoft.",
       "log_collection": "Log Collection",
+      "log_files": "Log Files",
+      "log_files_tooltip": "Log files such as MicrosoftEdgeUpdate.log and msedge_installer.log created by EdgeUpdate.",
       "online_download": "Online Download",
       "online_download_procdump_tooltip": "Download ProcDump from Microsoft to collect dump files."
     },

@@ -99,8 +99,21 @@
       "resetting_via_windows_powershell": "正在透過 Windows PowerShell 重設..."
     },
     "maintenance": {
+      "clearing_edgeupdate_logs_directory": "正在清理 EdgeUpdate 記錄檔...",
+      "clearing_edgeupdate_logs_directory_error": "清理 EdgeUpdate 記錄檔資料夾時發生錯誤：\n{error}",
+      "collecting_edgeupdate_logs": "正在收集 EdgeUpdate 記錄檔...",
+      "compressing_edgeupdate_logs": "正在壓縮 EdgeUpdate 記錄檔資料夾為 ZIP...",
+      "compressing_edgeupdate_logs_error": "壓縮 EdgeUpdate 記錄檔時發生錯誤：\n{error}",
+      "copying_edgeupdate_logs_error": "複製 EdgeUpdate 記錄檔時發生錯誤：\n{error}",
+      "creating_edgeupdate_logs_directory_error": "無法在桌面建立 EdgeUpdate 記錄檔資料夾，請檢查桌面路徑的寫入權限。",
       "downloading_procdump": "正在從 Microsoft 下載 ProcDump...",
       "downloading_procdump_error": "下載 ProcDump 時發生錯誤：\n{error}",
+      "edgeupdate_logs_access_denied": "無權存取 {source}，請以系統管理員身分執行後重試。",
+      "edgeupdate_logs_collected": "EdgeUpdate 記錄檔已複製到：\n{destination}",
+      "edgeupdate_logs_compressed": "EdgeUpdate 記錄檔已壓縮到：\n{archive}",
+      "edgeupdate_logs_directory_cleared": "已清理 EdgeUpdate 記錄檔資料夾：\n{directory}",
+      "edgeupdate_logs_found": "從 {source} 取得記錄檔：\n{files}",
+      "edgeupdate_logs_not_found": "找不到 EdgeUpdate 記錄檔。",
       "extracting_procdump": "正在從 ProcDump 套件中解壓縮 {exe_name}...",
       "extracting_procdump_error": "解壓縮 ProcDump 時發生錯誤：\n{error}",
       "local_file_not_found": "找不到本機 ProcDump 檔案。"
@@ -377,11 +390,19 @@
       "via_edgeupdate_tooltip": "透過現有的 EdgeUpdate 安裝 Microsoft Edge WebView2 執行階段，無需下載任何額外的安裝程式。"
     },
     "maintenance": {
+      "clear_directory": "清理目錄",
+      "clear_directory_tooltip": "清理本次複製出來的記錄檔及其他相關資訊的父目錄，僅保留 ZIP 檔案",
+      "collect_edgeupdate_logs": "收集 EdgeUpdate 記錄檔",
+      "collect_edgeupdate_logs_desc": "收集 MicrosoftEdgeUpdate.exe 建立的記錄檔及其他相關資訊。",
       "collect_mspcm_logs": "收集 Microsoft 電腦管家記錄檔",
       "collect_mspcm_logs_desc": "收集 Microsoft 電腦管家相關的記錄檔、轉儲檔以及其他必要的資訊，以協助排查問題。",
+      "compress_directory": "壓縮目錄",
+      "compress_directory_tooltip": "將本次複製出來的記錄檔及其他相關資訊的父目錄，壓縮為 ZIP 檔案",
       "local_file": "本地檔案",
       "local_file_placeholder": "選擇磁碟上已由 Microsoft 簽署的 ProcDump 可執行檔。",
       "log_collection": "記錄檔收集",
+      "log_files": "記錄檔",
+      "log_files_tooltip": "如 EdgeUpdate 建立的 MicrosoftEdgeUpdate.log、msedge_installer.log 等記錄檔",
       "online_download": "線上下載",
       "online_download_procdump_tooltip": "從 Microsoft 下載 ProcDump 以收集轉儲檔案。"
     },

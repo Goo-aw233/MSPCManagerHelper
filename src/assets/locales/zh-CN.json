@@ -99,8 +99,21 @@
       "resetting_via_windows_powershell": "正在通过 Windows PowerShell 重置..."
     },
     "maintenance": {
+      "clearing_edgeupdate_logs_directory": "正在清理 EdgeUpdate 日志文件...",
+      "clearing_edgeupdate_logs_directory_error": "清理 EdgeUpdate 日志文件夹时发生错误：\n{error}",
+      "collecting_edgeupdate_logs": "正在采集 EdgeUpdate 日志...",
+      "compressing_edgeupdate_logs": "正在压缩 EdgeUpdate 日志文件夹为 ZIP...",
+      "compressing_edgeupdate_logs_error": "压缩 EdgeUpdate 日志时发生错误：\n{error}",
+      "copying_edgeupdate_logs_error": "复制 EdgeUpdate 日志时发生错误：\n{error}",
+      "creating_edgeupdate_logs_directory_error": "无法在桌面创建 EdgeUpdate 日志文件夹，请检查桌面路径的写入权限。",
       "downloading_procdump": "正在从 Microsoft 下载 ProcDump...",
       "downloading_procdump_error": "下载 ProcDump 时发生错误：\n{error}",
+      "edgeupdate_logs_access_denied": "无权访问 {source}，请以管理员身份运行后重试。",
+      "edgeupdate_logs_collected": "EdgeUpdate 日志已复制到：\n{destination}",
+      "edgeupdate_logs_compressed": "EdgeUpdate 日志已压缩到：\n{archive}",
+      "edgeupdate_logs_directory_cleared": "已清理 EdgeUpdate 日志文件夹：\n{directory}",
+      "edgeupdate_logs_found": "从 {source} 获取到日志文件：\n{files}",
+      "edgeupdate_logs_not_found": "未找到 EdgeUpdate 日志文件。",
       "extracting_procdump": "正在从 ProcDump 包中提取 {exe_name}...",
       "extracting_procdump_error": "提取 ProcDump 时发生错误：\n{error}",
       "local_file_not_found": "未找到本地 ProcDump 文件。"
@@ -377,11 +390,19 @@
       "via_edgeupdate_tooltip": "使用现有的 EdgeUpdate 安装 Microsoft Edge WebView2 运行时，无需下载任何额外的安装程序。"
     },
     "maintenance": {
+      "clear_directory": "清理目录",
+      "clear_directory_tooltip": "清理本次复制出来的日志文件及其他相关信息的父目录，仅保留 ZIP 档案",
+      "collect_edgeupdate_logs": "采集 EdgeUpdate 日志",
+      "collect_edgeupdate_logs_desc": "采集 MicrosoftEdgeUpdate.exe 创建的日志文件及其他相关信息。",
       "collect_mspcm_logs": "采集微软电脑管家日志",
       "collect_mspcm_logs_desc": "采集微软电脑管家相关的日志文件、转储文件以及其他必要的信息，以协助排查问题。",
+      "compress_directory": "压缩目录",
+      "compress_directory_tooltip": "将本次复制出来的日志文件及其他相关信息的父目录，压缩为 ZIP 档案",
       "local_file": "本地文件",
       "local_file_placeholder": "选择磁盘上已由 Microsoft 签名的 ProcDump 可执行文件。",
       "log_collection": "日志采集",
+      "log_files": "日志文件",
+      "log_files_tooltip": "如 EdgeUpdate 创建的 MicrosoftEdgeUpdate.log、msedge_installer.log 等日志文件",
       "online_download": "在线下载",
       "online_download_procdump_tooltip": "从 Microsoft 下载 ProcDump 以采集转储文件。"
     },
