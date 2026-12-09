@@ -55,13 +55,15 @@ class PathResolver:
     """Resolver for key Windows system paths (Known Folder API → hardcoded fallback)."""
 
     # Known Folder GUIDs (KNOWNFOLDERID)
-    _FOLDERID_WINDOWS = "F38BF404-1D43-42F2-9305-67DE0B28FC23"
-    _FOLDERID_PROGRAM_DATA = "62AB5D82-FDC1-4DC3-A9DD-070D1D495D97"
     _FOLDERID_LOCAL_APP_DATA = "F1B32785-6FBA-4FCF-9D55-7B8E7F157091"
+    _FOLDERID_PROFILE = "5E6C858F-0E22-4760-9AFE-EA3317B67173"
+    _FOLDERID_PROGRAM_DATA = "62AB5D82-FDC1-4DC3-A9DD-070D1D495D97"
     _FOLDERID_PROGRAM_FILES = "905e63b6-c1bf-494e-b29c-65b732d3d21a"
     _FOLDERID_PROGRAM_FILES_X86 = "7C5A40EF-A0FB-4BFC-874A-C0F2E0B9FA8E"
-    _FOLDERID_PROFILE = "5E6C858F-0E22-4760-9AFE-EA3317B67173"
+    _FOLDERID_PUBLIC_DESKTOP = "C4AA340D-F20F-4863-AFEF-F87EF2E6BA25"
     _FOLDERID_SYSTEM = "1AC14E77-02E7-4E5D-B744-2EB1AE5198B7"
+    _FOLDERID_USER_DESKTOP = "B4BFCC3A-DB2C-424C-B029-7FE99A87C641"
+    _FOLDERID_WINDOWS = "F38BF404-1D43-42F2-9305-67DE0B28FC23"
 
     @staticmethod
     def _known_folder(guid: str):
@@ -98,20 +100,11 @@ class PathResolver:
 
     @staticmethod
     @functools.lru_cache(maxsize=None)
-    def system_drive():
-        """System drive root (e.g. Path('C:\\'))."""
-        # Must return a path with a root: Path("C:") / "ProgramData" would
-        # become the drive-relative "C:ProgramData" (loses the separator).
-        drive = os.environ.get("SystemDrive", "C:")
-        return Path(drive + os.sep)
-
-    @staticmethod
-    @functools.lru_cache(maxsize=None)
-    def system_root():
-        """Windows directory (e.g. C:\\Windows)."""
+    def local_app_data():
+        """Current user's local application data (e.g. C:\\Users\\<user>\\AppData\\Local)."""
         return PathResolver._resolve(
-            PathResolver._FOLDERID_WINDOWS,
-            lambda: PathResolver.system_drive() / "Windows",
+            PathResolver._FOLDERID_LOCAL_APP_DATA,
+            lambda: Path.home() / "AppData" / "Local",
         )
 
     @staticmethod
@@ -121,15 +114,6 @@ class PathResolver:
         return PathResolver._resolve(
             PathResolver._FOLDERID_PROGRAM_DATA,
             lambda: PathResolver.system_drive() / "ProgramData",
-        )
-
-    @staticmethod
-    @functools.lru_cache(maxsize=None)
-    def local_app_data():
-        """Current user's local application data (e.g. C:\\Users\\<user>\\AppData\\Local)."""
-        return PathResolver._resolve(
-            PathResolver._FOLDERID_LOCAL_APP_DATA,
-            lambda: Path.home() / "AppData" / "Local",
         )
 
     @staticmethod
@@ -152,11 +136,11 @@ class PathResolver:
 
     @staticmethod
     @functools.lru_cache(maxsize=None)
-    def user_profile():
-        """Current user's profile directory (e.g. C:\\Users\\<user>)."""
+    def public_desktop():
+        """Public desktop directory (e.g. C:\\Users\\Public\\Desktop)."""
         return PathResolver._resolve(
-            PathResolver._FOLDERID_PROFILE,
-            lambda: Path.home(),
+            PathResolver._FOLDERID_PUBLIC_DESKTOP,
+            lambda: PathResolver.system_drive() / "Users" / "Public" / "Desktop",
         )
 
     @staticmethod
@@ -166,6 +150,42 @@ class PathResolver:
         return PathResolver._resolve(
             PathResolver._FOLDERID_SYSTEM,
             lambda: PathResolver.system_root() / "System32",
+        )
+
+    @staticmethod
+    @functools.lru_cache(maxsize=None)
+    def system_drive():
+        """System drive root (e.g. Path('C:\\'))."""
+        # Must return a path with a root: Path("C:") / "ProgramData" would
+        # become the drive-relative "C:ProgramData" (loses the separator).
+        drive = os.environ.get("SystemDrive", "C:")
+        return Path(drive + os.sep)
+
+    @staticmethod
+    @functools.lru_cache(maxsize=None)
+    def system_root():
+        """Windows directory (e.g. C:\\Windows)."""
+        return PathResolver._resolve(
+            PathResolver._FOLDERID_WINDOWS,
+            lambda: PathResolver.system_drive() / "Windows",
+        )
+
+    @staticmethod
+    @functools.lru_cache(maxsize=None)
+    def user_desktop():
+        """Current user's desktop directory (e.g. C:\\Users\\<user>\\Desktop)."""
+        return PathResolver._resolve(
+            PathResolver._FOLDERID_USER_DESKTOP,
+            lambda: PathResolver.user_profile() / "Desktop",
+        )
+
+    @staticmethod
+    @functools.lru_cache(maxsize=None)
+    def user_profile():
+        """Current user's profile directory (e.g. C:\\Users\\<user>)."""
+        return PathResolver._resolve(
+            PathResolver._FOLDERID_PROFILE,
+            lambda: Path.home(),
         )
 
 
