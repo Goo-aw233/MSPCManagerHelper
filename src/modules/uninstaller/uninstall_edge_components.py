@@ -6,6 +6,9 @@ from core import PathResolver
 
 
 class UninstallEdgeComponents:
+    SCOPE_USER = "user"
+    SCOPE_GLOBAL = "global"
+
     _COMPONENTS = {
         "edge": {
             "dir_name": "Edge",
@@ -35,9 +38,14 @@ class UninstallEdgeComponents:
                         if d.is_dir() and UninstallEdgeComponents._version_key(d.name)]
         if not version_dirs:
             return None, []
-        latest = max(version_dirs, key=lambda d: UninstallEdgeComponents._version_key(d.name))
+        # A version-named folder can be a leftover without Installer\setup.exe;
+        # picking the highest one blindly would block a valid older install.
+        version_dirs_with_setup = [d for d in version_dirs if (d / "Installer" / "setup.exe").is_file()]
+        if not version_dirs_with_setup:
+            return None, version_dirs
+        latest = max(version_dirs_with_setup, key=lambda d: UninstallEdgeComponents._version_key(d.name))
         setup_exe = latest / "Installer" / "setup.exe"
-        return (str(setup_exe) if setup_exe.is_file() else None), version_dirs
+        return str(setup_exe), version_dirs
 
     @staticmethod
     def _find_latest_setup_exe(base_dir):
@@ -45,37 +53,37 @@ class UninstallEdgeComponents:
         return setup_exe
 
     @staticmethod
-    def is_edge_available():
-        base = PathResolver.program_files_x86() / "Microsoft" / "Edge"
-        return UninstallEdgeComponents._find_latest_setup_exe(base) is not None
+    def _install_base_dir(component, scope):
+        cfg = UninstallEdgeComponents._COMPONENTS[component]
+        if scope == UninstallEdgeComponents.SCOPE_USER:
+            return PathResolver.local_app_data() / "Microsoft" / cfg["dir_name"]
+        return PathResolver.program_files_x86() / "Microsoft" / cfg["dir_name"]
 
     @staticmethod
-    def is_webview2_available():
-        base = PathResolver.program_files_x86() / "Microsoft" / "EdgeWebView"
-        return UninstallEdgeComponents._find_latest_setup_exe(base) is not None
+    def _find_edgeupdate_path(scope):
+        if scope == UninstallEdgeComponents.SCOPE_USER:
+            base_dir = PathResolver.local_app_data() / "Microsoft" / "EdgeUpdate"
+        else:
+            base_dir = PathResolver.program_files_x86() / "Microsoft" / "EdgeUpdate"
+        candidate = base_dir / "MicrosoftEdgeUpdate.exe"
+        return candidate if candidate.is_file() else None
 
     @staticmethod
-    def _find_edgeupdate_path():
-        local_app_data = PathResolver.local_app_data()
-        candidates = [
-            local_app_data / "Microsoft" / "EdgeUpdate" / "MicrosoftEdgeUpdate.exe",
-            PathResolver.program_files_x86() / "Microsoft" / "EdgeUpdate" / "MicrosoftEdgeUpdate.exe",
-        ]
-        for candidate in candidates:
-            if candidate.is_file():
-                return candidate
-        return None
+    def is_component_available(component, scope):
+        if component == "edgeupdate":
+            return UninstallEdgeComponents._find_edgeupdate_path(scope) is not None
+        base_dir = UninstallEdgeComponents._install_base_dir(component, scope)
+        return UninstallEdgeComponents._find_latest_setup_exe(base_dir) is not None
 
-    @staticmethod
-    def is_edgeupdate_available():
-        return UninstallEdgeComponents._find_edgeupdate_path() is not None
-
-    def __init__(self, logger, app_translator, log_callback, force_uninstall=False, uninstall_edge=False,
-                 uninstall_webview2=False, uninstall_edgeupdate=False):
+    def __init__(self, logger, app_translator, log_callback, force_uninstall=False,
+                 uninstall_user=False, uninstall_global=False,
+                 uninstall_edge=False, uninstall_webview2=False, uninstall_edgeupdate=False):
         self.logger = logger
         self.app_translator = app_translator
         self.log_callback = log_callback
         self.force_uninstall = force_uninstall
+        self.uninstall_user = uninstall_user
+        self.uninstall_global = uninstall_global
         self.uninstall_edge = uninstall_edge
         self.uninstall_webview2 = uninstall_webview2
         self.uninstall_edgeupdate = uninstall_edgeupdate
@@ -105,28 +113,79 @@ class UninstallEdgeComponents:
 
     def execute(self):
         self.logger.debug(
-            f"Uninstall Edge Components Options - Force Uninstall: {self.force_uninstall}, Edge: {self.uninstall_edge}, "
-            f"WebView2: {self.uninstall_webview2}, EdgeUpdate: {self.uninstall_edgeupdate}")
-        if self.uninstall_edge:
-            self._uninstall_edge()
-        if self.uninstall_webview2:
-            self._uninstall_webview2()
-        if self.uninstall_edgeupdate:
-            self._uninstall_edgeupdate()
+            f"Uninstall Edge Components Options - Force Uninstall: {self.force_uninstall}, "
+            f"User Uninstallation: {self.uninstall_user}, Global Uninstallation: {self.uninstall_global}, "
+            f"Edge: {self.uninstall_edge}, WebView2: {self.uninstall_webview2}, "
+            f"EdgeUpdate: {self.uninstall_edgeupdate}")
 
-    def _uninstall_edge(self):
+        # Prioritize uninstalling user-level installations.
+        if self.uninstall_user:
+            self._uninstall_scope(UninstallEdgeComponents.SCOPE_USER)
+        if self.uninstall_global:
+            # Insert an empty line so the two scopes' records are visually separated.
+            if self.uninstall_user:
+                self._log("")
+            self._uninstall_scope(UninstallEdgeComponents.SCOPE_GLOBAL)
+
+    def _selected_scopes(self):
+        return [
+            scope for scope, enabled in (
+                (UninstallEdgeComponents.SCOPE_USER, self.uninstall_user),
+                (UninstallEdgeComponents.SCOPE_GLOBAL, self.uninstall_global))
+            if enabled
+        ]
+
+    def _component_scopes(self, component):
+        # Only run in scopes where the component actually exists. The GUI enables
+        # a component when any selected scope has it, so the other scope would
+        # otherwise print a misleading "not found" and uninstall EdgeUpdate twice.
+        selected_scopes = self._selected_scopes()
+        available_scopes = [
+            scope for scope in selected_scopes
+            if UninstallEdgeComponents.is_component_available(component, scope)]
+        # If no selected scope has it, keep the first scope so a stale GUI state
+        # still produces exactly one "not found" message.
+        return available_scopes or selected_scopes[:1]
+
+    def _uninstall_scope(self, scope):
+        self._log(self.app_translator.translate(
+            "modules.uninstaller.uninstalling_user_level_components"
+            if scope == UninstallEdgeComponents.SCOPE_USER
+            else "modules.uninstaller.uninstalling_global_level_components"))
+        if self.uninstall_edge and scope in self._component_scopes("edge"):
+            self._uninstall_edge(scope)
+        if self.uninstall_webview2 and scope in self._component_scopes("webview2"):
+            self._uninstall_webview2(scope)
+        if self.uninstall_edgeupdate and scope in self._component_scopes("edgeupdate"):
+            self._uninstall_edgeupdate(scope)
+
+    def _uninstall_edge(self, scope):
+        # Global
         # HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}
         # HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge
-        self._uninstall_component("edge")
 
-    def _uninstall_webview2(self):
+        # User
+        # HKEY_USERS\<USER_SID>\Software\Microsoft\EdgeUpdate\Clients\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}
+        # HKEY_USERS\<USER_SID>\Software\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft Edge
+        self._uninstall_component("edge", scope)
+
+    def _uninstall_webview2(self, scope):
+        # Global
         # HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}
         # HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft EdgeWebView
-        self._uninstall_component("webview2")
 
-    def _uninstall_edgeupdate(self):
+        # User
+        # HKEY_USERS\<USER_SID>\Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}
+        # HKEY_USERS\<USER_SID>\Software\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft EdgeWebView
+        self._uninstall_component("webview2", scope)
+
+    def _uninstall_edgeupdate(self, scope):
+        # Global
         # HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate
-        edgeupdate_path = UninstallEdgeComponents._find_edgeupdate_path()
+
+        # User
+        # HKEY_USERS\<USER_SID>\Software\Microsoft\EdgeUpdate
+        edgeupdate_path = UninstallEdgeComponents._find_edgeupdate_path(scope)
         if edgeupdate_path is None:
             self._log(self.app_translator.translate("modules.uninstaller.edgeupdate_not_found"))
             self.logger.warning("MicrosoftEdgeUpdate.exe was not found.")
@@ -168,16 +227,20 @@ class UninstallEdgeComponents:
                 self.app_translator, result.stdout, result.stderr,
                 use_localized=False, returncode=result.returncode))
 
-    def _uninstall_component(self, component):
+    def _uninstall_component(self, component, scope):
         cfg = UninstallEdgeComponents._COMPONENTS[component]
         key_prefix = cfg["key_prefix"]
 
-        base_dir = PathResolver.program_files_x86() / "Microsoft" / cfg["dir_name"]
+        base_dir = UninstallEdgeComponents._install_base_dir(component, scope)
         setup_exe, version_dirs = UninstallEdgeComponents._find_latest_setup(base_dir)
         if setup_exe is None:
             self._log(self.app_translator.translate(f"modules.uninstaller.{key_prefix}_not_found"))
             self.logger.warning(f"{cfg['component_label']} setup.exe was not found.")
             return
+
+        # Adding --system-level applies globally; if not added, it only applies to the current user.
+        system_level_args = (
+            ["--system-level"] if scope == UninstallEdgeComponents.SCOPE_GLOBAL else [])
 
         # If multiple versions exist, first delete the old versions and wait for
         # the operation to complete, then uninstall the latest version.
@@ -188,15 +251,23 @@ class UninstallEdgeComponents:
             versions = ", ".join(
                 d.name for d in sorted(version_dirs, key=lambda d: UninstallEdgeComponents._version_key(d.name)))
             self.logger.info(f"Multiple {cfg['component_label']} Versions Found: {versions}")
-            self._run_setup_exe(
+            # Chromium-based setup.exe returns 62 for a successful
+            # --delete-old-versions run (63 after repeated failures).
+            cleanup_succeeded = self._run_setup_exe(
                 setup_exe,
-                [cfg["msedge_switch"], "--delete-old-versions", "--system-level", "--verbose-logging"],
+                [cfg["msedge_switch"], "--delete-old-versions", *system_level_args, "--verbose-logging"],
                 cfg["component_label"],
-                f"modules.uninstaller.{key_prefix}_uninstall_error",
+                f"modules.uninstaller.removing_old_{key_prefix}_versions_error",
+                announce_restart=False,
+                success_returncodes=(0, 19, 62),
+                log_action="Removing Old Versions of",
             )
+            if not cleanup_succeeded:
+                self.logger.warning(
+                    f"Failed to remove old {cfg['component_label']} versions; continuing with uninstall.")
 
         self._log(self.app_translator.translate(f"modules.uninstaller.uninstalling_{key_prefix}"))
-        uninstall_args = ["--uninstall", cfg["msedge_switch"], "--system-level", "--verbose-logging"]
+        uninstall_args = ["--uninstall", cfg["msedge_switch"], *system_level_args, "--verbose-logging"]
         if self.force_uninstall:
             uninstall_args.insert(0, "--force-uninstall")
         if self._run_setup_exe(
@@ -205,7 +276,8 @@ class UninstallEdgeComponents:
                 f"modules.uninstaller.{key_prefix}_uninstall_error"):
             self._log(self.app_translator.translate(f"modules.uninstaller.{key_prefix}_uninstall_successfully"))
 
-    def _run_setup_exe(self, setup_exe, args, component_label, uninstall_error_key):
+    def _run_setup_exe(self, setup_exe, args, component_label, uninstall_error_key,
+                       announce_restart=True, success_returncodes=(0, 19), log_action="Uninstalling"):
         cmd = [str(setup_exe), *args]
         self.logger.info(
             f"Running {component_label} Setup. "
@@ -224,14 +296,18 @@ class UninstallEdgeComponents:
         except Exception as e:
             self._log(self.app_translator.translate(uninstall_error_key).format(
                 error=str(e)))
-            self.logger.error(f"An Error Occurred While Uninstalling {component_label}: {e}")
+            self.logger.error(f"An Error Occurred While {log_action} {component_label}: {e}")
             return False
 
         # 0 = success. 19 = uninstall completed, but setup.exe itself could not
         # delete its own file because it was still running (a reboot is needed
-        # to finish cleanup); treat it as a successful uninstall.
-        if result.returncode in (0, 19):
-            if result.returncode == 19:
+        # to finish cleanup); treat it as a successful uninstallation.
+        if result.returncode in success_returncodes:
+            if result.returncode == 19 and announce_restart:
+                self._log(
+                    self.app_translator.translate(
+                        "modules.uninstaller.restart_required_to_complete_cleanup").format(
+                        component=component_label))
                 self.logger.info(
                     f"{component_label} uninstall completed; a reboot may be required to finish cleanup.")
             return True
@@ -244,7 +320,7 @@ class UninstallEdgeComponents:
             )
         )
         self.logger.error(
-            f"An Error Occurred While Uninstalling {component_label}:\n"
+            f"An Error Occurred While {log_action} {component_label}:\n"
             + self._format_error_output(
                 self.app_translator, result.stdout, result.stderr,
                 use_localized=False, returncode=result.returncode
