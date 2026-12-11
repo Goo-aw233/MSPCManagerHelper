@@ -491,6 +491,7 @@
       "basic_config_cache_dirs": "配置與快取資料夾",
       "basic_registries": "登錄值",
       "confirm_uninstall_edgeupdate_only_message": "目前僅勾選了解除安裝 EdgeUpdate，這可能會影響其他 Microsoft Edge 元件的更新\n\n是否繼續僅解除安裝 EdgeUpdate？",
+      "confirm_uninstall_edgeupdate_with_preview_channels_message": "目前已安裝以下 Microsoft Edge 預覽版元件: {channels}\n\n解除安裝 EdgeUpdate 可能會影響這些元件的更新，是否繼續？",
       "global_uninstallation": "全域級解除安裝",
       "silent_uninstall": "靜默解除安裝",
       "uninstall_beta": "解除安裝 Beta 版",

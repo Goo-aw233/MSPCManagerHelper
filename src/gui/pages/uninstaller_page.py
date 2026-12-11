@@ -1048,7 +1048,7 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
             if checkbox.get() == 1
         ]
 
-    def _are_other_edge_components_available(self):
+    def _get_effective_edge_components_scopes(self):
         selected_scopes = self._get_selected_edge_components_scopes()
         # Elevated runs skip the user scope, so components that only exist there
         # will not be touched by this operation.
@@ -1057,16 +1057,51 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
                 scope for scope in selected_scopes
                 if scope != UninstallEdgeComponents.SCOPE_USER
             ]
+        return selected_scopes
+
+    def _are_other_edge_components_available(self):
         return any(
             UninstallEdgeComponents.is_component_available(component, scope)
             for component in ("edge", "webview2")
-            for scope in selected_scopes
+            for scope in self._get_effective_edge_components_scopes()
         )
+
+    def _find_installed_edge_preview_channels(self):
+        channels = []
+        for scope in self._get_effective_edge_components_scopes():
+            if not UninstallEdgeComponents.is_component_available("edgeupdate", scope):
+                continue
+            for name in UninstallEdgeComponents.find_installed_preview_channels(scope):
+                if name not in channels:
+                    channels.append(name)
+        return channels
+
+    def _cancel_uninstall_edge_components(self):
+        self.events_textbox.log_to_events(
+            self.app_translator.translate("pages.common.canceled_operation"))
+        self.logger.info("The operation was canceled by the user.")
 
     def _run_uninstall_edge_components(self):
         uninstall_edge = self.uninstall_edge_checkbox.get() == 1
         uninstall_webview2 = self.uninstall_webview2_checkbox.get() == 1
         uninstall_edgeupdate = self.uninstall_edgeupdate_checkbox.get() == 1
+
+        # EdgeUpdate also updates installed preview channels, so removing it
+        # needs an explicit confirmation when any of them is present.
+        if uninstall_edgeupdate:
+            preview_channels = self._find_installed_edge_preview_channels()
+            if preview_channels:
+                confirmed = messagebox.askyesno(
+                    self.app_translator.translate("common.warning"),
+                    self.app_translator.translate(
+                        "pages.uninstaller.confirm_uninstall_edgeupdate_with_preview_channels_message").format(
+                        channels=", ".join(preview_channels)),
+                    icon="warning",
+                    default="no"
+                )
+                if not confirmed:
+                    self._cancel_uninstall_edge_components()
+                    return
 
         # EdgeUpdate keeps Edge and WebView2 up to date, so removing it alone
         # while they remain installed needs an explicit confirmation.
@@ -1080,9 +1115,7 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
                 default="no"
             )
             if not confirmed:
-                self.events_textbox.log_to_events(
-                    self.app_translator.translate("pages.common.canceled_operation"))
-                self.logger.info("The operation was canceled by the user.")
+                self._cancel_uninstall_edge_components()
                 return
 
         worker = UninstallEdgeComponents(

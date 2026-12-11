@@ -27,6 +27,11 @@ class UninstallEdgeComponents:
         },
     }
 
+    _PREVIEW_CHANNEL_DIR_NAMES = {
+        SCOPE_USER: ("Edge Beta", "Edge Dev", "Edge SxS"),
+        SCOPE_GLOBAL: ("Edge Beta", "Edge Dev"),
+    }
+
     @staticmethod
     def _version_key(version_dir_name):
         return [int(p) for p in re.findall(r"\d+", version_dir_name)]
@@ -77,6 +82,15 @@ class UninstallEdgeComponents:
             return UninstallEdgeComponents._find_edgeupdate_path(scope) is not None
         base_dir = UninstallEdgeComponents._install_base_dir(component, scope)
         return UninstallEdgeComponents._find_latest_setup_exe(base_dir) is not None
+
+    @staticmethod
+    def find_installed_preview_channels(scope):
+        base_dir = (PathResolver.local_app_data()
+                    if scope == UninstallEdgeComponents.SCOPE_USER
+                    else PathResolver.program_files_x86())
+        microsoft_dir = base_dir / "Microsoft"
+        return [name for name in UninstallEdgeComponents._PREVIEW_CHANNEL_DIR_NAMES[scope]
+                if (microsoft_dir / name).is_dir()]
 
     def __init__(self, logger, app_translator, log_callback, force_uninstall=False,
                  uninstall_user=False, uninstall_global=False,

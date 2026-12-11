@@ -491,6 +491,7 @@
       "basic_config_cache_dirs": "配置及缓存文件夹",
       "basic_registries": "注册表",
       "confirm_uninstall_edgeupdate_only_message": "当前仅勾选了卸载 EdgeUpdate，这可能会影响其他 Microsoft Edge 组件的更新\n\n是否继续仅卸载 EdgeUpdate？",
+      "confirm_uninstall_edgeupdate_with_preview_channels_message": "当前已安装以下 Microsoft Edge 预览版组件: {channels}\n\n卸载 EdgeUpdate 可能会影响这些组件的更新，是否继续？",
       "global_uninstallation": "全局级卸载",
       "silent_uninstall": "静默卸载",
       "uninstall_beta": "卸载公测版",

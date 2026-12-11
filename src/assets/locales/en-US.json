@@ -490,6 +490,7 @@
       "basic_config_cache_dirs": "Config & Cache Directories",
       "basic_registries": "Registries",
       "confirm_uninstall_edgeupdate_only_message": "Only EdgeUpdate is selected for uninstallation, which may affect updates for other Microsoft Edge components.\n\nDo you want to continue uninstalling EdgeUpdate only?",
+      "confirm_uninstall_edgeupdate_with_preview_channels_message": "The following Microsoft Edge preview components are installed: {channels}\n\nUninstalling EdgeUpdate may affect updates for these components. Do you want to continue?",
       "global_uninstallation": "Global Uninstallation",
       "silent_uninstall": "Silent Uninstall",
       "uninstall_beta": "Uninstall Public Beta Version",
