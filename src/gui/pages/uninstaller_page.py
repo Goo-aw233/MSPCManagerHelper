@@ -1,5 +1,6 @@
 import tkinter
 import tkinter.filedialog
+from tkinter import messagebox
 
 import customtkinter
 from CTkToolTip import CTkToolTip
@@ -995,10 +996,7 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
             list(self.uninstall_edge_components_scope_checkboxes.values()),
             self.uninstall_edge_components_scope_checkbox_select_all)
 
-        selected_scopes = [
-            scope for scope, checkbox in self.uninstall_edge_components_scope_checkboxes.items()
-            if checkbox.get() == 1
-        ]
+        selected_scopes = self._get_selected_edge_components_scopes()
 
         any_component_available = False
         for component, checkbox in self.uninstall_edge_components_checkboxes.items():
@@ -1044,7 +1042,49 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
         self._refresh_uninstall_edge_components_options_state()
         self._refresh_uninstall_edge_components_card_state()
 
+    def _get_selected_edge_components_scopes(self):
+        return [
+            scope for scope, checkbox in self.uninstall_edge_components_scope_checkboxes.items()
+            if checkbox.get() == 1
+        ]
+
+    def _are_other_edge_components_available(self):
+        selected_scopes = self._get_selected_edge_components_scopes()
+        # Elevated runs skip the user scope, so components that only exist there
+        # will not be touched by this operation.
+        if AdvancedStartup.is_administrator():
+            selected_scopes = [
+                scope for scope in selected_scopes
+                if scope != UninstallEdgeComponents.SCOPE_USER
+            ]
+        return any(
+            UninstallEdgeComponents.is_component_available(component, scope)
+            for component in ("edge", "webview2")
+            for scope in selected_scopes
+        )
+
     def _run_uninstall_edge_components(self):
+        uninstall_edge = self.uninstall_edge_checkbox.get() == 1
+        uninstall_webview2 = self.uninstall_webview2_checkbox.get() == 1
+        uninstall_edgeupdate = self.uninstall_edgeupdate_checkbox.get() == 1
+
+        # EdgeUpdate keeps Edge and WebView2 up to date, so removing it alone
+        # while they remain installed needs an explicit confirmation.
+        if (uninstall_edgeupdate and not uninstall_edge and not uninstall_webview2
+                and self._are_other_edge_components_available()):
+            confirmed = messagebox.askyesno(
+                self.app_translator.translate("common.warning"),
+                self.app_translator.translate(
+                    "pages.uninstaller.confirm_uninstall_edgeupdate_only_message"),
+                icon="warning",
+                default="no"
+            )
+            if not confirmed:
+                self.events_textbox.log_to_events(
+                    self.app_translator.translate("pages.common.canceled_operation"))
+                self.logger.info("The operation was canceled by the user.")
+                return
+
         worker = UninstallEdgeComponents(
             logger=self.logger,
             app_translator=self.app_translator,
@@ -1052,9 +1092,9 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
             force_uninstall=self.uninstall_force_uninstall_checkbox.get() == 1,
             uninstall_user=self.uninstall_edge_components_checkbox_user_uninstallation.get() == 1,
             uninstall_global=self.uninstall_edge_components_checkbox_global_uninstallation.get() == 1,
-            uninstall_edge=self.uninstall_edge_checkbox.get() == 1,
-            uninstall_webview2=self.uninstall_webview2_checkbox.get() == 1,
-            uninstall_edgeupdate=self.uninstall_edgeupdate_checkbox.get() == 1
+            uninstall_edge=uninstall_edge,
+            uninstall_webview2=uninstall_webview2,
+            uninstall_edgeupdate=uninstall_edgeupdate
         )
 
         self._run_operation(

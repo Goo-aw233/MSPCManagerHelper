@@ -168,6 +168,7 @@
       "uninstalling_user_level_components": "正在卸载当前用户的 Edge 组件...",
       "uninstalling_via_windows_powershell": "正在通过 Windows PowerShell 卸载...",
       "uninstalling_webview2": "正在卸载 Microsoft Edge WebView2 运行时...",
+      "user_level_uninstall_requires_standard_user": "以管理员身份运行时，无法卸载当前用户的 Edge 组件，请以普通用户身份运行应用程序后重试。\n若当前已登录到内置管理员账户 (如 Administrator)，请开启“用于内置管理员账户的管理员批准模式”来启用“用户账户控制” (UAC)，以允许应用程序在非管理员身份下运行。",
       "verifying_uninstall_result": "正在验证卸载结果...",
       "waiting_for_uninstaller": "正在等待卸载程序启动...",
       "webview2_not_found": "未找到 Microsoft Edge WebView2 运行时的 setup.exe。",
@@ -318,7 +319,7 @@
       "params_5_title": "5. 指定语言",
       "params_5_body": "使用参数 /locale=<语言代码> 或 /locale:<语言代码> 以指定应用程序的显示语言，例如 /locale=zh-CN 来指定使用中文 (简体)。如果指定的语言不受支持，应用程序将自动回退到系统语言或 English (United States)。\n支持的语言代码列表：\nen-US: English (United States)\nzh-CN: 中文 (简体)\nzh-TW: 中文 (繁体)",
       "params_6_title": "6. 以管理员身份运行",
-      "params_6_body": "使用参数 /runas 以管理员身份重新启动应用程序。如果应用程序当前未以管理员权限运行，系统将弹出用户帐户控制 (UAC) 提示以请求提升权限，其他启动参数会传递给提升后的实例。若应用程序已以管理员身份运行，则忽略此参数。",
+      "params_6_body": "使用参数 /runas 以管理员身份重新启动应用程序。如果应用程序当前未以管理员权限运行，系统将弹出用户账户控制 (UAC) 提示以请求提升权限，其他启动参数会传递给提升后的实例。若应用程序已以管理员身份运行，则忽略此参数。",
       "params_preface": "以参数的形式运行应用程序：\n所有的参数均支持 / 或 - 或 -- 的形式，如 /?，-? 和 --?。在以下示例中均使用 /?。\n所有参数均不区分大小写，并且接受组合使用，如 /devmode /locale=zh-CN。",
       "preface": "欢迎使用 MSPCManagerHelper，这是应用程序的帮助窗口。",
       "title": "帮助窗口"
@@ -489,6 +490,7 @@
       "basic_cleanup": "基础清理",
       "basic_config_cache_dirs": "配置及缓存文件夹",
       "basic_registries": "注册表",
+      "confirm_uninstall_edgeupdate_only_message": "当前仅勾选了卸载 EdgeUpdate，这可能会影响其他 Microsoft Edge 组件的更新\n\n是否继续仅卸载 EdgeUpdate？",
       "global_uninstallation": "全局级卸载",
       "silent_uninstall": "静默卸载",
       "uninstall_beta": "卸载公测版",
@@ -507,7 +509,7 @@
       "uninstall_via_windows_powershell_all_users_desc": "使用 Windows PowerShell 命令卸载微软电脑管家，这将移除所有用户的安装项目，但不会移除预配包。",
       "uninstall_via_windows_powershell_current_user": "通过 Windows PowerShell 卸载 (当前用户)",
       "uninstall_via_windows_powershell_current_user_desc": "使用 Windows PowerShell 命令卸载微软电脑管家，这将移除当前用户的安装项目，但不会移除预配包。",
-      "user_uninstallation": "用户级卸载（当前用户）"
+      "user_uninstallation": "用户级卸载 (当前用户)"
     },
     "utilities": {
       "antispyware_product": "反间谍产品",

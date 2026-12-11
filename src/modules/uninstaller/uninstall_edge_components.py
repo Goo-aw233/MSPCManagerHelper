@@ -2,7 +2,10 @@ import re
 import subprocess
 from pathlib import Path
 
-from core import PathResolver
+from core import (
+    AdvancedStartup,
+    PathResolver
+)
 
 
 class UninstallEdgeComponents:
@@ -120,7 +123,16 @@ class UninstallEdgeComponents:
 
         # Prioritize uninstalling user-level installations.
         if self.uninstall_user:
-            self._uninstall_scope(UninstallEdgeComponents.SCOPE_USER)
+            if AdvancedStartup.is_administrator():
+                # An elevated process runs in the administrator's context, so a
+                # user-level uninstall would target the wrong profile; refuse and
+                # tell the user to run the program as a standard user instead.
+                self._log(self.app_translator.translate(
+                    "modules.uninstaller.user_level_uninstall_requires_standard_user"))
+                self.logger.warning(
+                    "User-level components cannot be uninstalled while running as administrator.")
+            else:
+                self._uninstall_scope(UninstallEdgeComponents.SCOPE_USER)
         if self.uninstall_global:
             # Insert an empty line so the two scopes' records are visually separated.
             if self.uninstall_user:

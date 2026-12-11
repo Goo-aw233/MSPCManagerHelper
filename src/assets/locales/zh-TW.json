@@ -168,6 +168,7 @@
       "uninstalling_user_level_components": "正在解除安裝當前使用者的 Edge 元件...",
       "uninstalling_via_windows_powershell": "正在透過 Windows PowerShell 解除安裝...",
       "uninstalling_webview2": "正在解除安裝 Microsoft Edge WebView2 執行階段...",
+      "user_level_uninstall_requires_standard_user": "以系統管理員身分執行時，無法解除安裝目前使用者的 Edge 元件，請以一般使用者身分執行應用程式後重試。\n若目前登入的是內建系統管理員帳戶 (例如 Administrator)，請開啟「用於內建系統管理員帳戶的系統管理員核准模式」來啟用「使用者帳戶控制」 (UAC)，以允許應用程式以非系統管理員身分執行。",
       "verifying_uninstall_result": "正在驗證解除安裝結果...",
       "waiting_for_uninstaller": "正在等待解除安裝程式啟動...",
       "webview2_not_found": "找不到 Microsoft Edge WebView2 執行階段的 setup.exe。",
@@ -489,6 +490,7 @@
       "basic_cleanup": "基本清理",
       "basic_config_cache_dirs": "配置與快取資料夾",
       "basic_registries": "登錄值",
+      "confirm_uninstall_edgeupdate_only_message": "目前僅勾選了解除安裝 EdgeUpdate，這可能會影響其他 Microsoft Edge 元件的更新\n\n是否繼續僅解除安裝 EdgeUpdate？",
       "global_uninstallation": "全域級解除安裝",
       "silent_uninstall": "靜默解除安裝",
       "uninstall_beta": "解除安裝 Beta 版",
@@ -507,7 +509,7 @@
       "uninstall_via_windows_powershell_all_users_desc": "使用 Windows PowerShell 命令解除安裝 Microsoft 電腦管家，這將移除所有使用者的安裝項目，但不會移除預配包。",
       "uninstall_via_windows_powershell_current_user": "透過 Windows PowerShell 解除安裝 (當前使用者)",
       "uninstall_via_windows_powershell_current_user_desc": "使用 Windows PowerShell 命令解除安裝 Microsoft 電腦管家，這將移除當前使用者的安裝項目，但不會移除預配包。",
-      "user_uninstallation": "使用者級解除安裝（當前使用者）"
+      "user_uninstallation": "使用者級解除安裝 (當前使用者)"
     },
     "utilities": {
       "antispyware_product": "反間諜產品",
