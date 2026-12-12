@@ -26,6 +26,8 @@ class GetDependenciesVersion:
         for dependency in self.selected_dependencies:
             if dependency == "system_webview2":
                 self._system_webview2_version()
+            elif dependency == "user_webview2":
+                self._user_webview2_version()
             elif dependency == "global_webview2":
                 self._global_webview2_version()
             elif dependency == "windows_app_runtime":
@@ -61,6 +63,77 @@ class GetDependenciesVersion:
         else:
             self._log(self.app_translator.translate("modules.utilities.system_webview2_version_not_installed"))
             self.logger.info("System Microsoft Edge WebView2 Runtime is not installed.")
+
+    def _user_webview2_version(self):
+        user_webview2_reg_key = (
+            r"Software\Microsoft\EdgeUpdate\Clients"
+            r"\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+        )
+
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, user_webview2_reg_key) as key:
+                pv, _ = winreg.QueryValueEx(key, "pv")
+                try:
+                    channel, _ = winreg.QueryValueEx(key, "channel")
+                    version = f"{pv} ({channel})" if channel else pv
+                except FileNotFoundError:
+                    version = pv
+                self._log(
+                    self.app_translator.translate("modules.utilities.user_webview2_version_is").format(
+                        version=version
+                    )
+                )
+                self.logger.info(f"Current User's Microsoft Edge WebView2 Runtime Version: {version}")
+        except FileNotFoundError:
+            webview2_base_dir = PathResolver.local_app_data() / "Microsoft" / "EdgeWebView" / "Application"
+
+            if webview2_base_dir.exists():
+                exe_paths = list(webview2_base_dir.rglob("msedgewebview2.exe"))
+                if exe_paths:
+                    for exe_path in exe_paths:
+                        try:
+                            pe = pefile.PE(str(exe_path))
+                            if hasattr(pe, "VS_FIXEDFILEINFO"):
+                                ver_info = pe.VS_FIXEDFILEINFO[0]
+                                ms = ver_info.FileVersionMS
+                                ls = ver_info.FileVersionLS
+                                version = f"{ms >> 16}.{ms & 0xFFFF}.{ls >> 16}.{ls & 0xFFFF}"
+                                self._log(
+                                    self.app_translator.translate(
+                                        "modules.utilities.user_webview2_version_is").format(
+                                        version=version
+                                    )
+                                    + f"\n{exe_path}"
+                                )
+                                self.logger.info(
+                                    "Current User's Microsoft Edge WebView2 Runtime Version: "
+                                    f"{version} (Path: {exe_path})"
+                                )
+                            pe.close()
+                        except Exception as e:
+                            self._log(
+                                self.app_translator.translate(
+                                    "modules.utilities.query_user_webview2_version_error").format(
+                                    error=str(e)
+                                )
+                            )
+                            self.logger.error(
+                                "An Error Occurred While Querying the Current User's "
+                                f"Microsoft Edge WebView2 Runtime Version: {e}"
+                            )
+                    return
+            self._log(self.app_translator.translate("modules.utilities.user_webview2_not_installed"))
+            self.logger.info("The current user's Microsoft Edge WebView2 Runtime is not installed.")
+        except Exception as e:
+            self._log(
+                self.app_translator.translate("modules.utilities.query_user_webview2_version_error").format(
+                    error=str(e)
+                )
+            )
+            self.logger.error(
+                "An Error Occurred While Querying the Current User's "
+                f"Microsoft Edge WebView2 Runtime Version: {e}"
+            )
 
     def _global_webview2_version(self):
         global_webview2_reg_key = (

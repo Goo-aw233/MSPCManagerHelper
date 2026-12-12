@@ -250,6 +250,17 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
         CTkToolTip(self.checkbox_global_webview2, message=fr"%ProgramFiles(x86)%\Microsoft\EdgeWebView",
                    font=(self.font_family, 12))
 
+        # User WebView2
+        self.checkbox_user_webview2 = customtkinter.CTkCheckBox(
+            self.dependencies_types_frame,
+            text=self.app_translator.translate("pages.utilities.user_webview2"),
+            font=customtkinter.CTkFont(family=self.font_family),
+            command=self._refresh_get_dependencies_card_state
+        )
+        self.checkbox_user_webview2.grid(row=0, column=2, sticky="w", padx=10, pady=5)
+        CTkToolTip(self.checkbox_user_webview2, message=fr"%LocalAppData%\Microsoft\EdgeWebView",
+                   font=(self.font_family, 12))
+
         # Windows App Runtime
         self.checkbox_windows_app_runtime = customtkinter.CTkCheckBox(
             self.dependencies_types_frame,
@@ -257,7 +268,7 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
             font=customtkinter.CTkFont(family=self.font_family),
             command=self._refresh_get_dependencies_card_state
         )
-        self.checkbox_windows_app_runtime.grid(row=0, column=2, sticky="w", padx=10, pady=5)
+        self.checkbox_windows_app_runtime.grid(row=0, column=3, sticky="w", padx=10, pady=5)
 
         # Checkbox Configuration
         if not OptionalChecks.check_windows_utilities_availability(target_utility=["powershell.exe"],
@@ -619,6 +630,7 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
     def _refresh_get_dependencies_card_state(self):
         if (
             self.checkbox_system_webview2.get() == 1 or
+            self.checkbox_user_webview2.get() == 1 or
             self.checkbox_global_webview2.get() == 1 or
             self.checkbox_windows_app_runtime.get() == 1
         ):
@@ -630,6 +642,8 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
         selected_dependencies = []
         if self.checkbox_system_webview2.get() == 1:
             selected_dependencies.append("system_webview2")
+        if self.checkbox_user_webview2.get() == 1:
+            selected_dependencies.append("user_webview2")
         if self.checkbox_global_webview2.get() == 1:
             selected_dependencies.append("global_webview2")
         if self.checkbox_windows_app_runtime.get() == 1:
