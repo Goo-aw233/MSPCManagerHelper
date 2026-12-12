@@ -38,6 +38,9 @@ class ContentMenu(tkinter.Menu):
         content_provider: Callable returning the current text (or ``None`` when it
             cannot be read). Required when ``REFRESH`` is used; it is the only
             data-source specific part left to the caller.
+        on_content_changed: Callable invoked after an action changes the content,
+            so the owner can refresh anything derived from the text. Keyboard input
+            reaches the owner through its own key bindings; menu actions do not.
 
     USAGE EXAMPLE:
 
@@ -51,12 +54,15 @@ class ContentMenu(tkinter.Menu):
                 None,   # Separator
                 ContentMenu.CUT,
                 ContentMenu.COPY,
+                ContentMenu.PASTE,
                 ContentMenu.CLEAR,
                 None,   # Separator
                 ContentMenu.SELECT_ALL,
             ],
             content_provider=self._read_content,
+            on_content_changed=self._refresh_action_states,
         )
+        self.content_menu.bind_to()
         self.content_menu.load_content(initial_content)
     """
 
@@ -97,11 +103,13 @@ class ContentMenu(tkinter.Menu):
         "activeforeground": ("#111111", "#ffffff"),
     }
 
-    def __init__(self, parent, target_widget, app_translator, font_family, actions, content_provider=None):
+    def __init__(self, parent, target_widget, app_translator, font_family, actions,
+                 content_provider=None, on_content_changed=None):
         super().__init__(parent, tearoff=0)
         self.target_widget = target_widget
         self.font_family = font_family
         self.content_provider = content_provider
+        self.on_content_changed = on_content_changed
         self._action_indexes: dict[str, int] = {}
         self._font_size_by_dpi: dict[int, int] = {}
         self._bound = False
@@ -171,6 +179,7 @@ class ContentMenu(tkinter.Menu):
         self.target_widget.configure(state="normal")
         self._text_widget().delete("sel.first", "sel.last")
         self.target_widget.configure(state=state)
+        self._notify_content_changed()
 
     def clear_content(self):
         """Remove all content while preserving the widget state."""
@@ -178,6 +187,7 @@ class ContentMenu(tkinter.Menu):
             return
 
         self.load_content("")
+        self._notify_content_changed()
 
     def paste_content(self):
         """Insert the clipboard text at the insertion cursor, replacing the selection."""
@@ -197,6 +207,7 @@ class ContentMenu(tkinter.Menu):
         except tkinter.TclError:
             insert_index = tkinter.INSERT
         self.target_widget.insert(insert_index, clipboard_text)
+        self._notify_content_changed()
 
     def refresh_content(self):
         """Reload the content from the provider, keeping the scroll position."""
@@ -300,7 +311,7 @@ class ContentMenu(tkinter.Menu):
         self._update_action_states(colors, self._resolve_color(self._DISABLED_FG))
         self.tk_popup(x_root, y_root)
 
-    def _menu_font_size(self, widget):
+    def _menu_font_size(self, widget) -> int:
         # Use real DPI compensation to fix the problem where text appears blurry and too small on high-DPI screens.
         # CustomTkinter only sets the process to be DPI-aware after Tk has started, causing Tk's font
         # scaling to remain at 96 DPI, while native menus are rendered according to the monitor's real DPI.
@@ -319,7 +330,8 @@ class ContentMenu(tkinter.Menu):
 
         font_size = self._font_size_by_dpi.get(real_dpi)
         if font_size is None:
-            font_size = max(1, round(self._FONT_SIZE * real_dpi / tk_dpi))
+            # int() narrows max() back to int for the menu font tuple.
+            font_size = int(max(1, round(self._FONT_SIZE * real_dpi / tk_dpi)))
             self._font_size_by_dpi[real_dpi] = font_size
         return font_size
 
@@ -360,6 +372,11 @@ class ContentMenu(tkinter.Menu):
                 }
 
             self.entryconfigure(index, state="normal", **entry_colors)
+
+    def _notify_content_changed(self):
+        # Menu edits bypass the key bindings owners rely on to refresh derived state.
+        if self.on_content_changed is not None:
+            self.on_content_changed()
 
     def _copy_selection(self):
         """Copy the current selection to the clipboard and report whether anything was copied."""

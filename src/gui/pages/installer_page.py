@@ -254,7 +254,7 @@ class InstallerPage(BaseFuncPageFrame, BaseWidgets):
         )
         self.offline_image_path_entry.grid(row=0, column=1, sticky="ew", padx=(0, 10), pady=5, columnspan=2)
         self.offline_image_path_entry.bind("<KeyRelease>", lambda _: self._refresh_install_via_dism_state())
-        self._attach_content_menu(self.offline_image_path_entry)
+        self._attach_content_menu(self.offline_image_path_entry, self._refresh_install_via_dism_state)
 
         # Offline Image Path Select Button
         self.offline_image_path_select_button = customtkinter.CTkButton(
@@ -285,7 +285,7 @@ class InstallerPage(BaseFuncPageFrame, BaseWidgets):
         )
         self.app_package_path_entry.grid(row=1, column=1, sticky="ew", padx=(0, 10), pady=5, columnspan=2)
         self.app_package_path_entry.bind("<KeyRelease>", lambda _: self._refresh_install_via_dism_state())
-        self._attach_content_menu(self.app_package_path_entry)
+        self._attach_content_menu(self.app_package_path_entry, self._refresh_install_via_dism_state)
 
         # Application Package Path Select Button
         self.app_package_path_select_button = customtkinter.CTkButton(
@@ -413,7 +413,8 @@ class InstallerPage(BaseFuncPageFrame, BaseWidgets):
         self.powershell_app_package_path_entry.bind(
             "<KeyRelease>", lambda _: self._refresh_install_via_powershell_state()
         )
-        self._attach_content_menu(self.powershell_app_package_path_entry)
+        self._attach_content_menu(self.powershell_app_package_path_entry,
+                                  self._refresh_install_via_powershell_state)
 
         # Application Package Path Select Button
         self.powershell_app_package_path_select_button = customtkinter.CTkButton(

@@ -501,7 +501,7 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
         )
         self.region_code_entry.grid(row=1, column=0, columnspan=2, sticky="ew", padx=10, pady=5)
         self.region_code_entry.bind("<KeyRelease>", lambda _: self._refresh_switch_regions_card_state())
-        self._attach_content_menu(self.region_code_entry)
+        self._attach_content_menu(self.region_code_entry, self._refresh_switch_regions_card_state)
 
         # Due to the limitation of ScrollableFrame only expanding content vertically, the entry cannot directly
         # fill the visible width through sticky and needs its width to be controlled separately in the layout.

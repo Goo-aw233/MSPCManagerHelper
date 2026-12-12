@@ -105,7 +105,7 @@ class MaintenancePage(BaseFuncPageFrame, BaseWidgets):
         )
         self.local_procdump_path_entry.grid(row=0, column=1, sticky="ew", padx=(0, 10), pady=5, columnspan=2)
         self.local_procdump_path_entry.bind("<KeyRelease>", lambda _: self._refresh_collect_mspcm_logs_state())
-        self._attach_content_menu(self.local_procdump_path_entry)
+        self._attach_content_menu(self.local_procdump_path_entry, self._refresh_collect_mspcm_logs_state)
 
         # Local ProcDump Path Select Button
         self.local_procdump_path_select_button = customtkinter.CTkButton(

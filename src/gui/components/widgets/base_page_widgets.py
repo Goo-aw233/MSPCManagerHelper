@@ -86,6 +86,11 @@ class BaseWidgets:
         card.configure(state=state)
 
     def _set_entry_group_state(self, enabled, entry, button=None):
+        """Lock or unlock an entry while keeping its placeholder consistent.
+
+        Placeholder handling depends on CTkEntry internals, since CustomTkinter
+        exposes no public API for removing or restoring the placeholder text.
+        """
         if button is not None:
             button.configure(state="normal" if enabled else "disabled")
         if enabled:
@@ -110,7 +115,7 @@ class BaseWidgets:
         entry.insert(0, text)
         entry.configure(state=state)
 
-    def _attach_content_menu(self, entry):
+    def _attach_content_menu(self, entry, on_content_changed=None):
         content_menu = ContentMenu(
             parent=entry,
             target_widget=entry,
@@ -124,6 +129,7 @@ class BaseWidgets:
                 None,
                 ContentMenu.SELECT_ALL
             ],
+            on_content_changed=on_content_changed,
         )
         content_menu.bind_to()
         entry.content_menu = content_menu
