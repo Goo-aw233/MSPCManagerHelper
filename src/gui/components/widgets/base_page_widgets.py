@@ -88,18 +88,27 @@ class BaseWidgets:
     def _set_entry_group_state(self, enabled, entry, button=None):
         if button is not None:
             button.configure(state="normal" if enabled else "disabled")
-        entry.unbind("<Button-1>")
-        entry.configure(state="normal")
-        # The lock is exposed so the content menu can refuse edits that Tk's
-        # state option would otherwise allow.
-        entry.input_locked = not enabled
-        if not enabled:
-            entry.bind("<Button-1>", self._block_entry_event)
+        if enabled:
+            entry.configure(state="normal")
+            # Restore the placeholder only while the entry is idle, since inserting
+            # it during editing would append typed characters to that text.
+            if entry.get() == "" and entry.focus_get() is not entry._entry:
+                entry._activate_placeholder()
+            return
+        # Tk drops writes while disabled, so a visible placeholder would survive
+        # as real content once CustomTkinter deactivates it on the next focus.
+        entry._deactivate_placeholder()
+        entry.configure(state="disabled")
 
     @staticmethod
     def _set_entry_text(entry, text):
+        # A disabled entry silently discards writes, so it is enabled for the
+        # duration of the replacement and restored afterwards.
+        state = entry.cget("state")
+        entry.configure(state="normal")
         entry.delete(0, tkinter.END)
         entry.insert(0, text)
+        entry.configure(state=state)
 
     def _attach_content_menu(self, entry):
         content_menu = ContentMenu(
@@ -118,7 +127,3 @@ class BaseWidgets:
         )
         content_menu.bind_to()
         entry.content_menu = content_menu
-
-    @staticmethod
-    def _block_entry_event(_):
-        return "break"

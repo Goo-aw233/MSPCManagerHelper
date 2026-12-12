@@ -386,16 +386,17 @@ class ContentMenu(tkinter.Menu):
             return None
 
     def _is_input_locked(self):
-        """Whether the owning page locked the widget against edits.
+        """Whether the widget is locked against content changes.
 
-        Pages lock an entry by swallowing mouse clicks instead of switching Tk's
-        state, so the state option alone cannot tell whether editing is allowed.
+        Entries expose the lock through Tk's disabled state. Read-only text boxes
+        keep clearing and copying available through the menu, so only entries are
+        checked here.
         """
-        return bool(getattr(self.textbox, "input_locked", False))
+        return self._uses_entry_api() and self.textbox.cget("state") != "normal"
 
     def _can_paste(self):
         # Only editable widgets accept pasted text; read-only boxes must stay untouched.
-        if self._is_input_locked() or self.textbox.cget("state") != "normal":
+        if self.textbox.cget("state") != "normal":
             return False
 
         return bool(self._clipboard_text())
