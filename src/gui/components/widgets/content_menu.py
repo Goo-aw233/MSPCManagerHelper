@@ -29,7 +29,8 @@ class ContentMenu(tkinter.Menu):
 
     Parameters:
         parent: Tk widget that owns the menu.
-        textbox: Tk text widget that the actions operate on.
+        target_widget: Text-like widget that the actions operate on, such as
+            Text, Entry, or their CustomTkinter wrappers.
         app_translator: AppTranslator used to translate menu labels.
         font_family: Font family applied to the menu items.
         actions: Action names in display order. Use ``None`` to insert a separator.
@@ -42,7 +43,7 @@ class ContentMenu(tkinter.Menu):
 
         self.content_menu = ContentMenu(
             parent=self,
-            textbox=self.content_textbox,
+            target_widget=self.content_textbox,
             app_translator=self.app_translator,
             font_family=self.font_family,
             actions=[
@@ -96,9 +97,9 @@ class ContentMenu(tkinter.Menu):
         "activeforeground": ("#111111", "#ffffff"),
     }
 
-    def __init__(self, parent, textbox, app_translator, font_family, actions, content_provider=None):
+    def __init__(self, parent, target_widget, app_translator, font_family, actions, content_provider=None):
         super().__init__(parent, tearoff=0)
-        self.textbox = textbox
+        self.target_widget = target_widget
         self.font_family = font_family
         self.content_provider = content_provider
         self._action_indexes: dict[str, int] = {}
@@ -127,12 +128,12 @@ class ContentMenu(tkinter.Menu):
             return
 
         self._bound = True
-        self.textbox.bind("<Button-3>", self._show)
-        self.textbox.bind("<FocusOut>", self._on_textbox_focus_out, add="+")
+        self.target_widget.bind("<Button-3>", self._show)
+        self.target_widget.bind("<FocusOut>", self._on_target_widget_focus_out, add="+")
 
         # Bind to the top-level window so the shortcut works from any widget on
-        # the page. The focused textbox wins; otherwise the visible one reacts.
-        toplevel = self.textbox.winfo_toplevel()
+        # the page. The focused widget wins; otherwise the visible one reacts.
+        toplevel = self.target_widget.winfo_toplevel()
         toplevel.bind("<Shift-F10>", self._show_from_keyboard, add="+")
         # Windows reports the context-menu key as the "Menu" keysym.
         toplevel.bind("<Menu>", self._show_from_keyboard, add="+")
@@ -149,7 +150,7 @@ class ContentMenu(tkinter.Menu):
         else:
             widget.tag_add(tkinter.SEL, "1.0", "end-1c")
             widget.mark_set(tkinter.INSERT, "1.0")
-        self.textbox.focus_set()
+        self.target_widget.focus_set()
 
     def copy_content(self):
         """Copy only the selected text."""
@@ -166,10 +167,10 @@ class ContentMenu(tkinter.Menu):
         if not self._copy_selection():
             return
 
-        state = self.textbox.cget("state")
-        self.textbox.configure(state="normal")
+        state = self.target_widget.cget("state")
+        self.target_widget.configure(state="normal")
         self._text_widget().delete("sel.first", "sel.last")
-        self.textbox.configure(state=state)
+        self.target_widget.configure(state=state)
 
     def clear_content(self):
         """Remove all content while preserving the widget state."""
@@ -195,7 +196,7 @@ class ContentMenu(tkinter.Menu):
             widget.delete("sel.first", "sel.last")
         except tkinter.TclError:
             insert_index = tkinter.INSERT
-        self.textbox.insert(insert_index, clipboard_text)
+        self.target_widget.insert(insert_index, clipboard_text)
 
     def refresh_content(self):
         """Reload the content from the provider, keeping the scroll position."""
@@ -209,36 +210,36 @@ class ContentMenu(tkinter.Menu):
 
         # Restore by line number, not by fraction.
         # As log files grow, and a fraction would drift down the file.
-        top_line = self.textbox.index("@0,0")
-        was_at_bottom = self.textbox.yview()[1] >= 0.999
-        horizontal_position = self.textbox.xview()[0]
+        top_line = self.target_widget.index("@0,0")
+        was_at_bottom = self.target_widget.yview()[1] >= 0.999
+        horizontal_position = self.target_widget.xview()[0]
 
         self.load_content(content)
 
         if was_at_bottom:
-            self.textbox.see("end")
+            self.target_widget.see("end")
         else:
-            self.textbox.yview(top_line)
-        self.textbox.xview_moveto(horizontal_position)
+            self.target_widget.yview(top_line)
+        self.target_widget.xview_moveto(horizontal_position)
 
     def load_content(self, content):
         """Replace the whole content while preserving the widget state."""
-        state = self.textbox.cget("state")
-        self.textbox.configure(state="normal")
+        state = self.target_widget.cget("state")
+        self.target_widget.configure(state="normal")
         if self._uses_entry_api():
-            self.textbox.delete(0, tkinter.END)
-            self.textbox.insert(0, content)
+            self.target_widget.delete(0, tkinter.END)
+            self.target_widget.insert(0, content)
         else:
-            self.textbox.delete("1.0", "end")
-            self.textbox.insert("1.0", content)
-        self.textbox.configure(state=state)
+            self.target_widget.delete("1.0", "end")
+            self.target_widget.insert("1.0", content)
+        self.target_widget.configure(state=state)
 
     def _show(self, event):
         self._popup(event.x_root, event.y_root, event.widget)
 
-    def _on_textbox_focus_out(self, _event):
-        """Drop the selection when the textbox loses focus."""
-        if not self.textbox.winfo_exists():
+    def _on_target_widget_focus_out(self, _event):
+        """Drop the selection when the target widget loses focus."""
+        if not self.target_widget.winfo_exists():
             return
 
         widget = self._text_widget()
@@ -250,8 +251,8 @@ class ContentMenu(tkinter.Menu):
     def _show_from_keyboard(self, _):
         """Open the menu at the insertion cursor, for the keyboard shortcuts."""
         # Page rebuilds leave the old top-level bindings behind; ignore handlers
-        # whose textbox has already been destroyed.
-        if not self.textbox.winfo_exists():
+        # whose widget has already been destroyed.
+        if not self.target_widget.winfo_exists():
             return None
 
         # Positioning relies on the inner Tk widget, which owns bbox() and the real
@@ -261,17 +262,17 @@ class ContentMenu(tkinter.Menu):
         # Several menus can share one page, so priority is given to the focused
         # text widget instead of the binding order: when another text widget owns
         # the focus, leave the event to its own menu.
-        focused = self.textbox.winfo_toplevel().focus_get()
+        focused = self.target_widget.winfo_toplevel().focus_get()
         if (isinstance(focused, (tkinter.Text, tkinter.Entry))
                 and focused is not widget
                 and focused.winfo_exists()
                 and focused.winfo_viewable()):
             return None
 
-        # With no focused textbox, keep the original rule: only the visible text
+        # With no focused widget, keep the original rule: only the visible text
         # box reacts, so the shortcut still works from any widget on the page.
         # (If several are visible, the first one registered wins.)
-        if not self.textbox.winfo_viewable():
+        if not self.target_widget.winfo_viewable():
             return None
 
         try:
@@ -327,7 +328,7 @@ class ContentMenu(tkinter.Menu):
         can_paste = self._can_paste()
         input_locked = self._is_input_locked()
         try:
-            self.textbox.index("sel.first")
+            self.target_widget.index("sel.first")
             has_selection = True
         except tkinter.TclError:
             has_selection = False
@@ -374,14 +375,14 @@ class ContentMenu(tkinter.Menu):
         if not selected_text:
             return False
 
-        self.textbox.clipboard_clear()
-        self.textbox.clipboard_append(selected_text)
+        self.target_widget.clipboard_clear()
+        self.target_widget.clipboard_append(selected_text)
         return True
 
     def _clipboard_text(self):
         """Text currently on the clipboard, or None when it is empty or holds no text."""
         try:
-            return self.textbox.clipboard_get()
+            return self.target_widget.clipboard_get()
         except tkinter.TclError:
             return None
 
@@ -392,11 +393,11 @@ class ContentMenu(tkinter.Menu):
         keep clearing and copying available through the menu, so only entries are
         checked here.
         """
-        return self._uses_entry_api() and self.textbox.cget("state") != "normal"
+        return self._uses_entry_api() and self.target_widget.cget("state") != "normal"
 
     def _can_paste(self):
         # Only editable widgets accept pasted text; read-only boxes must stay untouched.
-        if self.textbox.cget("state") != "normal":
+        if self.target_widget.cget("state") != "normal":
             return False
 
         return bool(self._clipboard_text())
@@ -404,10 +405,10 @@ class ContentMenu(tkinter.Menu):
     def _text_widget(self):
         """The Tk widget that actually holds the text, since CTk widgets wrap one."""
         for attribute in ("_textbox", "_entry"):
-            inner_widget = getattr(self.textbox, attribute, None)
+            inner_widget = getattr(self.target_widget, attribute, None)
             if inner_widget is not None:
                 return inner_widget
-        return self.textbox
+        return self.target_widget
 
     def _uses_entry_api(self):
         return isinstance(self._text_widget(), tkinter.Entry)
@@ -416,10 +417,10 @@ class ContentMenu(tkinter.Menu):
         if self._uses_entry_api():
             # The inner entry of CTkEntry may hold the placeholder text, so ask the
             # wrapper for the real content instead of the inner widget.
-            return bool(self.textbox.get())
+            return bool(self.target_widget.get())
 
-        # index("end-1c") is "1.0" exactly when the textbox is empty; avoids reading the whole content.
-        return self.textbox.index("end-1c") != "1.0"
+        # index("end-1c") is "1.0" exactly when the widget is empty; avoids reading the whole content.
+        return self.target_widget.index("end-1c") != "1.0"
 
     @staticmethod
     def _resolve_color(modes):

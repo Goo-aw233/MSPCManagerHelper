@@ -113,7 +113,7 @@ class BaseWidgets:
     def _attach_content_menu(self, entry):
         content_menu = ContentMenu(
             parent=entry,
-            textbox=entry,
+            target_widget=entry,
             app_translator=self.app_translator,
             font_family=self.font_family,
             actions=[

@@ -94,7 +94,7 @@ class InternalViewer(customtkinter.CTkToplevel):
 
         self.content_menu = ContentMenu(
             parent=self,
-            textbox=self.content_textbox,
+            target_widget=self.content_textbox,
             app_translator=self.app_translator,
             font_family=self.font_family,
             actions=[

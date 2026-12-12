@@ -30,7 +30,7 @@ class EventsTextbox:
 
         self.content_menu = ContentMenu(
             parent=self.textbox,
-            textbox=self.textbox,
+            target_widget=self.textbox,
             app_translator=self.app_translator,
             font_family=self.font_family,
             actions=[

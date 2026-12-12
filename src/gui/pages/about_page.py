@@ -304,7 +304,7 @@ class AboutPage(BaseInfoPageFrame, AboutPageWidgets):
 
         self.term_of_use_content_menu = ContentMenu(
             parent=self.term_of_use_content_textbox,
-            textbox=self.term_of_use_content_textbox,
+            target_widget=self.term_of_use_content_textbox,
             app_translator=self.app_translator,
             font_family=self.font_family,
             actions=[ContentMenu.COPY, None, ContentMenu.SELECT_ALL]
@@ -353,7 +353,7 @@ class AboutPage(BaseInfoPageFrame, AboutPageWidgets):
 
         self.privacy_policy_content_menu = ContentMenu(
             parent=self.privacy_policy_content_textbox,
-            textbox=self.privacy_policy_content_textbox,
+            target_widget=self.privacy_policy_content_textbox,
             app_translator=self.app_translator,
             font_family=self.font_family,
             actions=[ContentMenu.COPY, None, ContentMenu.SELECT_ALL]

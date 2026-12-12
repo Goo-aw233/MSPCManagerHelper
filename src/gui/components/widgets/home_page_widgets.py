@@ -70,7 +70,7 @@ class HomePageWidgets(BaseWidgets):
             if enable_text_selection:
                 desc_textbox.content_menu = ContentMenu(
                     parent=desc_textbox,
-                    textbox=desc_textbox,
+                    target_widget=desc_textbox,
                     app_translator=self.app_translator,
                     font_family=self.font_family,
                     actions=[ContentMenu.COPY, None, ContentMenu.SELECT_ALL]
