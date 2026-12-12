@@ -538,6 +538,17 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
             UninstallEdgeComponents.SCOPE_GLOBAL: self.uninstall_edge_components_checkbox_global_uninstallation
         }
 
+        # Select All
+        self.uninstall_edge_components_extra_checkbox_select_all = customtkinter.CTkCheckBox(
+            self.uninstall_edge_components_options_frame,
+            text=self.app_translator.translate("pages.common.select_all"),
+            command=lambda: self._toggle_select_all(
+                self.uninstall_edge_components_extra_checkboxes,
+                self.uninstall_edge_components_extra_checkbox_select_all),
+            font=customtkinter.CTkFont(family=self.font_family, weight="bold")
+        )
+        self.uninstall_edge_components_extra_checkbox_select_all.grid(row=1, column=0, sticky="w", padx=10, pady=5)
+
         # Force Uninstall
         self.uninstall_force_uninstall_checkbox = customtkinter.CTkCheckBox(
             self.uninstall_edge_components_options_frame,
@@ -545,10 +556,24 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
             command=self._refresh_uninstall_edge_components_state,
             font=customtkinter.CTkFont(family=self.font_family)
         )
-        self.uninstall_force_uninstall_checkbox.grid(row=1, column=0, sticky="w", padx=10, pady=5)
+        self.uninstall_force_uninstall_checkbox.grid(row=1, column=1, sticky="w", padx=10, pady=5)
         CTkToolTip(self.uninstall_force_uninstall_checkbox,
                    self.app_translator.translate("pages.uninstaller.uninstall_force_uninstall_tooltip"),
                    font=(self.font_family, 12))
+
+        # Clean User Data
+        self.uninstall_clean_user_data_checkbox = customtkinter.CTkCheckBox(
+            self.uninstall_edge_components_options_frame,
+            text=self.app_translator.translate("pages.uninstaller.uninstall_clean_user_data"),
+            command=self._refresh_uninstall_edge_components_state,
+            font=customtkinter.CTkFont(family=self.font_family)
+        )
+        self.uninstall_clean_user_data_checkbox.grid(row=1, column=2, sticky="w", padx=10, pady=5)
+
+        self.uninstall_edge_components_extra_checkboxes = [
+            self.uninstall_force_uninstall_checkbox,
+            self.uninstall_clean_user_data_checkbox
+        ]
 
         # Select All
         self.uninstall_edge_components_checkbox_select_all = customtkinter.CTkCheckBox(
@@ -557,7 +582,7 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
             command=lambda: self._toggle_select_all(
                 self.uninstall_edge_components_row_checkboxes,
                 self.uninstall_edge_components_checkbox_select_all),
-            font=customtkinter.CTkFont(family=self.font_family, weight="bold")
+            font=customtkinter.CTkFont(family=self.font_family)
         )
         self.uninstall_edge_components_checkbox_select_all.grid(row=2, column=0, sticky="w", padx=10, pady=5)
 
@@ -989,12 +1014,10 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
             self.uninstall_edge_components_checkbox_user_uninstallation, user_scope_available)
         self._set_checkbox_available(
             self.uninstall_edge_components_checkbox_global_uninstallation, global_scope_available)
-        self._set_checkbox_available(
+        self._refresh_select_all(
+            list(self.uninstall_edge_components_scope_checkboxes.values()),
             self.uninstall_edge_components_scope_checkbox_select_all,
             user_scope_available or global_scope_available)
-        self._refresh_select_all_state(
-            list(self.uninstall_edge_components_scope_checkboxes.values()),
-            self.uninstall_edge_components_scope_checkbox_select_all)
 
         selected_scopes = self._get_selected_edge_components_scopes()
 
@@ -1008,10 +1031,21 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
         self._set_checkbox_available(self.uninstall_force_uninstall_checkbox, can_force)
 
         self._set_checkbox_available(
-            self.uninstall_edge_components_checkbox_select_all, any_component_available)
-        self._refresh_select_all_state(
+            self.uninstall_clean_user_data_checkbox, self.uninstall_edge_checkbox.get() == 1)
+
+        self._refresh_select_all(
+            self.uninstall_edge_components_extra_checkboxes,
+            self.uninstall_edge_components_extra_checkbox_select_all,
+            can_force)
+
+        self._refresh_select_all(
             self.uninstall_edge_components_row_checkboxes,
-            self.uninstall_edge_components_checkbox_select_all)
+            self.uninstall_edge_components_checkbox_select_all,
+            any_component_available)
+
+    def _refresh_select_all(self, checkboxes, select_all_checkbox, available):
+        self._set_checkbox_available(select_all_checkbox, available)
+        self._refresh_select_all_state(checkboxes, select_all_checkbox)
 
     @staticmethod
     def _refresh_select_all_state(checkboxes, select_all_checkbox):
@@ -1081,7 +1115,16 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
             self.app_translator.translate("pages.common.canceled_operation"))
         self.logger.info("The operation was canceled by the user.")
 
+    def _confirm_uninstall_edge_components_warning(self, message_key, **format_args):
+        return messagebox.askyesno(
+            self.app_translator.translate("common.warning"),
+            self.app_translator.translate(message_key).format(**format_args),
+            icon="warning",
+            default="no"
+        )
+
     def _run_uninstall_edge_components(self):
+        selected_scopes = self._get_selected_edge_components_scopes()
         uninstall_edge = self.uninstall_edge_checkbox.get() == 1
         uninstall_webview2 = self.uninstall_webview2_checkbox.get() == 1
         uninstall_edgeupdate = self.uninstall_edgeupdate_checkbox.get() == 1
@@ -1091,15 +1134,9 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
         if uninstall_edgeupdate:
             preview_channels = self._find_installed_edge_preview_channels()
             if preview_channels:
-                confirmed = messagebox.askyesno(
-                    self.app_translator.translate("common.warning"),
-                    self.app_translator.translate(
-                        "pages.uninstaller.confirm_uninstall_edgeupdate_with_preview_channels_message").format(
-                        channels=", ".join(preview_channels)),
-                    icon="warning",
-                    default="no"
-                )
-                if not confirmed:
+                if not self._confirm_uninstall_edge_components_warning(
+                        "pages.uninstaller.confirm_uninstall_edgeupdate_with_preview_channels_message",
+                        channels=", ".join(preview_channels)):
                     self._cancel_uninstall_edge_components()
                     return
 
@@ -1107,14 +1144,8 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
         # while they remain installed needs an explicit confirmation.
         if (uninstall_edgeupdate and not uninstall_edge and not uninstall_webview2
                 and self._are_other_edge_components_available()):
-            confirmed = messagebox.askyesno(
-                self.app_translator.translate("common.warning"),
-                self.app_translator.translate(
-                    "pages.uninstaller.confirm_uninstall_edgeupdate_only_message"),
-                icon="warning",
-                default="no"
-            )
-            if not confirmed:
+            if not self._confirm_uninstall_edge_components_warning(
+                    "pages.uninstaller.confirm_uninstall_edgeupdate_only_message"):
                 self._cancel_uninstall_edge_components()
                 return
 
@@ -1123,8 +1154,9 @@ class UninstallerPage(BaseFuncPageFrame, BaseWidgets):
             app_translator=self.app_translator,
             log_callback=self.events_textbox.log_to_events,
             force_uninstall=self.uninstall_force_uninstall_checkbox.get() == 1,
-            uninstall_user=self.uninstall_edge_components_checkbox_user_uninstallation.get() == 1,
-            uninstall_global=self.uninstall_edge_components_checkbox_global_uninstallation.get() == 1,
+            clean_user_data=self.uninstall_clean_user_data_checkbox.get() == 1,
+            uninstall_user=UninstallEdgeComponents.SCOPE_USER in selected_scopes,
+            uninstall_global=UninstallEdgeComponents.SCOPE_GLOBAL in selected_scopes,
             uninstall_edge=uninstall_edge,
             uninstall_webview2=uninstall_webview2,
             uninstall_edgeupdate=uninstall_edgeupdate

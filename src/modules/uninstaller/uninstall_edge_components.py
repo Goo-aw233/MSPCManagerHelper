@@ -1,4 +1,5 @@
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -92,18 +93,21 @@ class UninstallEdgeComponents:
         return [name for name in UninstallEdgeComponents._PREVIEW_CHANNEL_DIR_NAMES[scope]
                 if (microsoft_dir / name).is_dir()]
 
-    def __init__(self, logger, app_translator, log_callback, force_uninstall=False,
+    def __init__(self, logger, app_translator, log_callback, force_uninstall=False, clean_user_data=False,
                  uninstall_user=False, uninstall_global=False,
                  uninstall_edge=False, uninstall_webview2=False, uninstall_edgeupdate=False):
         self.logger = logger
         self.app_translator = app_translator
         self.log_callback = log_callback
         self.force_uninstall = force_uninstall
+        self.clean_user_data = clean_user_data
         self.uninstall_user = uninstall_user
         self.uninstall_global = uninstall_global
         self.uninstall_edge = uninstall_edge
         self.uninstall_webview2 = uninstall_webview2
         self.uninstall_edgeupdate = uninstall_edgeupdate
+        self._edge_uninstall_succeeded = False
+        self._edge_uninstall_failed = False
 
     def _log(self, message):
         if self.log_callback:
@@ -153,6 +157,9 @@ class UninstallEdgeComponents:
                 self._log("")
             self._uninstall_scope(UninstallEdgeComponents.SCOPE_GLOBAL)
 
+        if self.clean_user_data and self.uninstall_edge:
+            self._clean_edge_user_data()
+
     def _selected_scopes(self):
         return [
             scope for scope, enabled in (
@@ -184,6 +191,32 @@ class UninstallEdgeComponents:
             self._uninstall_webview2(scope)
         if self.uninstall_edgeupdate and scope in self._component_scopes("edgeupdate"):
             self._uninstall_edgeupdate(scope)
+
+    def _clean_edge_user_data(self):
+        # Never wipe the profile when the uninstall did not finish normally.
+        if not self._edge_uninstall_succeeded or self._edge_uninstall_failed:
+            self._log(self.app_translator.translate(
+                "modules.uninstaller.edge_user_data_not_cleaned"))
+            self.logger.warning(
+                "Microsoft Edge was not uninstalled normally; user data was not cleaned.")
+            return
+
+        user_data_dir = PathResolver.local_app_data() / "Microsoft" / "Edge" / "User Data"
+        if not user_data_dir.is_dir():
+            self._log(self.app_translator.translate("modules.uninstaller.edge_user_data_not_found"))
+            self.logger.warning(f"{user_data_dir} was not found.")
+            return
+
+        self._log(self.app_translator.translate("modules.uninstaller.cleaning_edge_user_data"))
+        try:
+            shutil.rmtree(user_data_dir)
+        except Exception as e:
+            self._log(self.app_translator.translate(
+                "modules.uninstaller.edge_user_data_clean_error").format(error=str(e)))
+            self.logger.error(f"An Error Occurred While Cleaning Microsoft Edge User Data: {e}")
+            return
+
+        self._log(self.app_translator.translate("modules.uninstaller.edge_user_data_cleaned"))
 
     def _uninstall_edge(self, scope):
         # Global
@@ -253,6 +286,14 @@ class UninstallEdgeComponents:
                 self.app_translator, result.stdout, result.stderr,
                 use_localized=False, returncode=result.returncode))
 
+    def _record_edge_uninstall_result(self, component, succeeded):
+        if component != "edge":
+            return
+        if succeeded:
+            self._edge_uninstall_succeeded = True
+        else:
+            self._edge_uninstall_failed = True
+
     def _uninstall_component(self, component, scope):
         cfg = UninstallEdgeComponents._COMPONENTS[component]
         key_prefix = cfg["key_prefix"]
@@ -260,6 +301,7 @@ class UninstallEdgeComponents:
         base_dir = UninstallEdgeComponents._install_base_dir(component, scope)
         setup_exe, version_dirs = UninstallEdgeComponents._find_latest_setup(base_dir)
         if setup_exe is None:
+            self._record_edge_uninstall_result(component, succeeded=False)
             self._log(self.app_translator.translate(f"modules.uninstaller.{key_prefix}_not_found"))
             self.logger.warning(f"{cfg['component_label']} setup.exe was not found.")
             return
@@ -296,10 +338,12 @@ class UninstallEdgeComponents:
         uninstall_args = ["--uninstall", cfg["msedge_switch"], *system_level_args, "--verbose-logging"]
         if self.force_uninstall:
             uninstall_args.insert(0, "--force-uninstall")
-        if self._run_setup_exe(
-                setup_exe, uninstall_args,
-                cfg["component_label"],
-                f"modules.uninstaller.{key_prefix}_uninstall_error"):
+        uninstall_succeeded = self._run_setup_exe(
+            setup_exe, uninstall_args,
+            cfg["component_label"],
+            f"modules.uninstaller.{key_prefix}_uninstall_error")
+        self._record_edge_uninstall_result(component, uninstall_succeeded)
+        if uninstall_succeeded:
             self._log(self.app_translator.translate(f"modules.uninstaller.{key_prefix}_uninstall_successfully"))
 
     def _run_setup_exe(self, setup_exe, args, component_label, uninstall_error_key,
