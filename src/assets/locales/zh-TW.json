@@ -297,6 +297,7 @@
       "canceled_operation": "操作已被使用者取消。",
       "clear": "清除",
       "copy": "複製",
+      "cut": "剪下",
       "completed_operation": "已完成的操作: {operation_name}",
       "operation_rejected_busy": "已有操作正在執行: {operation_name}。請等待其完成後，再開始新的操作。",
       "events_tab": "事件",
@@ -310,6 +311,7 @@
       "offline_image_tooltip": "非當前系統的 Windows 映像，通常為一個已安裝 Windows 的目錄或掛接的 Windows 映像目錄。",
       "on": "開",
       "online_image": "線上映像",
+      "paste": "貼上",
       "refresh": "重新整理",
       "select_all": "全選"
     },

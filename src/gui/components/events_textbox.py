@@ -34,8 +34,9 @@ class EventsTextbox:
             app_translator=self.app_translator,
             font_family=self.font_family,
             actions=[
-                ContentMenu.CLEAR,
+                ContentMenu.CUT,
                 ContentMenu.COPY,
+                ContentMenu.CLEAR,
                 None,
                 ContentMenu.SELECT_ALL
             ],

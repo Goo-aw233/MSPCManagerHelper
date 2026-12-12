@@ -299,6 +299,7 @@
       "completed_operation": "已完成的操作: {operation_name}",
       "operation_rejected_busy": "已有操作正在进行: {operation_name}。请等待其完成后，再开始新的操作。",
       "copy": "复制",
+      "cut": "剪切",
       "events_tab": "事件",
       "events_textbox_description": "所有的事件均会被记录在此处，上下文菜单可以复制或清除内容。",
       "execute": "执行",
@@ -310,6 +311,7 @@
       "offline_image_tooltip": "非当前系统的 Windows 映像，通常为一个已安装 Windows 的目录或装载的 Windows 映像目录。",
       "on": "开",
       "online_image": "联机映像",
+      "paste": "粘贴",
       "refresh": "刷新",
       "select_all": "全选"
     },

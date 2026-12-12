@@ -21,14 +21,15 @@ def _get_dpi_for_window(hwnd):
 
 
 class ContentMenu(tkinter.Menu):
-    """Right-click menu for a text widget, with built-in copy, clear and refresh actions.
+    """Right-click menu for a text widget, with built-in actions.
 
-    The menu owns the menu-related behavior: rendering, theming, binding, and the
-    implementations of the available actions.
+    The menu owns rendering, theming, binding and the actions themselves. It works on
+    Tk text widgets such as Text and Entry, resolving the widget that actually holds
+    the text so every action uses the matching index API.
 
     Parameters:
         parent: Tk widget that owns the menu.
-        textbox: Text widget the actions operate on.
+        textbox: Tk text widget that the actions operate on.
         app_translator: AppTranslator used to translate menu labels.
         font_family: Font family applied to the menu items.
         actions: Action names in display order. Use ``None`` to insert a separator.
@@ -47,6 +48,7 @@ class ContentMenu(tkinter.Menu):
             actions=[
                 ContentMenu.REFRESH,
                 None,   # Separator
+                ContentMenu.CUT,
                 ContentMenu.COPY,
                 ContentMenu.CLEAR,
                 None,   # Separator
@@ -57,20 +59,28 @@ class ContentMenu(tkinter.Menu):
         self.content_menu.load_content(initial_content)
     """
 
+    # Supported Actions
     CLEAR = "clear"
     COPY = "copy"
+    CUT = "cut"
+    PASTE = "paste"
     REFRESH = "refresh"
     SELECT_ALL = "select_all"
 
     _LABEL_KEYS = {
-        COPY: "pages.common.copy",
         CLEAR: "pages.common.clear",
+        COPY: "pages.common.copy",
+        CUT: "pages.common.cut",
+        PASTE: "pages.common.paste",
         REFRESH: "pages.common.refresh",
         SELECT_ALL: "pages.common.select_all",
     }
 
-    # Operations disabled on an empty textbox.
-    _CONTENT_DEPENDENT_ACTIONS = (CLEAR, COPY, SELECT_ALL)
+    # Operations whose availability is recalculated on every popup.
+    _STATE_DEPENDENT_ACTIONS = (CLEAR, COPY, CUT, PASTE, SELECT_ALL)
+
+    # Operations that additionally require a text selection.
+    _SELECTION_DEPENDENT_ACTIONS = (COPY, CUT)
 
     # Design size in points; scaled to the real display DPI in _menu_font_size().
     _FONT_SIZE = 10
@@ -129,11 +139,16 @@ class ContentMenu(tkinter.Menu):
 
     def select_all_content(self):
         """Select the whole content."""
-        if not self._has_content():
+        if self._is_input_locked() or not self._has_content():
             return
 
-        self.textbox.tag_add(tkinter.SEL, "1.0", "end-1c")
-        self.textbox.mark_set(tkinter.INSERT, "1.0")
+        widget = self._text_widget()
+        if self._uses_entry_api():
+            widget.select_range(0, tkinter.END)
+            widget.icursor(0)
+        else:
+            widget.tag_add(tkinter.SEL, "1.0", "end-1c")
+            widget.mark_set(tkinter.INSERT, "1.0")
         self.textbox.focus_set()
 
     def copy_content(self):
@@ -141,21 +156,46 @@ class ContentMenu(tkinter.Menu):
         if not self._has_content():
             return
 
-        try:
-            selected_text = self.textbox.get("sel.first", "sel.last")
-        except tkinter.TclError:
+        self._copy_selection()
+
+    def cut_content(self):
+        """Move the selected text to the clipboard while preserving the widget state."""
+        if self._is_input_locked() or not self._has_content():
             return
 
-        if selected_text:
-            self.textbox.clipboard_clear()
-            self.textbox.clipboard_append(selected_text)
+        if not self._copy_selection():
+            return
+
+        state = self.textbox.cget("state")
+        self.textbox.configure(state="normal")
+        self._text_widget().delete("sel.first", "sel.last")
+        self.textbox.configure(state=state)
 
     def clear_content(self):
         """Remove all content while preserving the widget state."""
-        if not self._has_content():
+        if self._is_input_locked() or not self._has_content():
             return
 
         self.load_content("")
+
+    def paste_content(self):
+        """Insert the clipboard text at the insertion cursor, replacing the selection."""
+        if not self._can_paste():
+            return
+
+        clipboard_text = self._clipboard_text()
+        if not clipboard_text:
+            return
+
+        widget = self._text_widget()
+        try:
+            # Paste starts where the replaced selection began, not at the cursor,
+            # which stays after the selection like a keyboard replacement does.
+            insert_index = widget.index("sel.first")
+            widget.delete("sel.first", "sel.last")
+        except tkinter.TclError:
+            insert_index = tkinter.INSERT
+        self.textbox.insert(insert_index, clipboard_text)
 
     def refresh_content(self):
         """Reload the content from the provider, keeping the scroll position."""
@@ -185,8 +225,12 @@ class ContentMenu(tkinter.Menu):
         """Replace the whole content while preserving the widget state."""
         state = self.textbox.cget("state")
         self.textbox.configure(state="normal")
-        self.textbox.delete("1.0", "end")
-        self.textbox.insert("1.0", content)
+        if self._uses_entry_api():
+            self.textbox.delete(0, tkinter.END)
+            self.textbox.insert(0, content)
+        else:
+            self.textbox.delete("1.0", "end")
+            self.textbox.insert("1.0", content)
         self.textbox.configure(state=state)
 
     def _show(self, event):
@@ -194,8 +238,14 @@ class ContentMenu(tkinter.Menu):
 
     def _on_textbox_focus_out(self, _event):
         """Drop the selection when the textbox loses focus."""
-        if self.textbox.winfo_exists():
-            self.textbox.tag_remove(tkinter.SEL, "1.0", "end")
+        if not self.textbox.winfo_exists():
+            return
+
+        widget = self._text_widget()
+        if self._uses_entry_api():
+            widget.select_clear()
+        else:
+            widget.tag_remove(tkinter.SEL, "1.0", "end")
 
     def _show_from_keyboard(self, _):
         """Open the menu at the insertion cursor, for the keyboard shortcuts."""
@@ -204,14 +254,15 @@ class ContentMenu(tkinter.Menu):
         if not self.textbox.winfo_exists():
             return None
 
-        # CTkTextbox wraps a plain Text widget; bbox() and the root coordinates belong to it.
-        widget = getattr(self.textbox, "_textbox", self.textbox)
+        # Positioning relies on the inner Tk widget, which owns bbox() and the real
+        # root coordinates that the CustomTkinter wrapper does not expose.
+        widget = self._text_widget()
 
         # Several menus can share one page, so priority is given to the focused
-        # textbox instead of the binding order: when another textbox owns the
-        # focus, leave the event to its own menu.
+        # text widget instead of the binding order: when another text widget owns
+        # the focus, leave the event to its own menu.
         focused = self.textbox.winfo_toplevel().focus_get()
-        if (isinstance(focused, tkinter.Text)
+        if (isinstance(focused, (tkinter.Text, tkinter.Entry))
                 and focused is not widget
                 and focused.winfo_exists()
                 and focused.winfo_viewable()):
@@ -273,18 +324,26 @@ class ContentMenu(tkinter.Menu):
 
     def _update_action_states(self, colors, disabled_fg):
         has_content = self._has_content()
+        can_paste = self._can_paste()
+        input_locked = self._is_input_locked()
         try:
             self.textbox.index("sel.first")
             has_selection = True
         except tkinter.TclError:
             has_selection = False
 
-        for action in self._CONTENT_DEPENDENT_ACTIONS:
+        for action in self._STATE_DEPENDENT_ACTIONS:
             index = self._action_indexes.get(action)
             if index is None:
                 continue
 
-            if has_content and (action != self.COPY or has_selection):
+            if action == self.PASTE:
+                enabled = can_paste
+            else:
+                enabled = (not input_locked and has_content
+                           and (action not in self._SELECTION_DEPENDENT_ACTIONS or has_selection))
+
+            if enabled:
                 entry_colors = {
                     "foreground": colors["fg"],
                     "activeforeground": colors["activeforeground"],
@@ -301,7 +360,63 @@ class ContentMenu(tkinter.Menu):
 
             self.entryconfigure(index, state="normal", **entry_colors)
 
+    def _copy_selection(self):
+        """Copy the current selection to the clipboard and report whether anything was copied."""
+        widget = self._text_widget()
+        try:
+            if self._uses_entry_api():
+                selected_text = widget.get()[widget.index("sel.first"):widget.index("sel.last")]
+            else:
+                selected_text = widget.get("sel.first", "sel.last")
+        except tkinter.TclError:
+            return False
+
+        if not selected_text:
+            return False
+
+        self.textbox.clipboard_clear()
+        self.textbox.clipboard_append(selected_text)
+        return True
+
+    def _clipboard_text(self):
+        """Text currently on the clipboard, or None when it is empty or holds no text."""
+        try:
+            return self.textbox.clipboard_get()
+        except tkinter.TclError:
+            return None
+
+    def _is_input_locked(self):
+        """Whether the owning page locked the widget against edits.
+
+        Pages lock an entry by swallowing mouse clicks instead of switching Tk's
+        state, so the state option alone cannot tell whether editing is allowed.
+        """
+        return bool(getattr(self.textbox, "input_locked", False))
+
+    def _can_paste(self):
+        # Only editable widgets accept pasted text; read-only boxes must stay untouched.
+        if self._is_input_locked() or self.textbox.cget("state") != "normal":
+            return False
+
+        return bool(self._clipboard_text())
+
+    def _text_widget(self):
+        """The Tk widget that actually holds the text, since CTk widgets wrap one."""
+        for attribute in ("_textbox", "_entry"):
+            inner_widget = getattr(self.textbox, attribute, None)
+            if inner_widget is not None:
+                return inner_widget
+        return self.textbox
+
+    def _uses_entry_api(self):
+        return isinstance(self._text_widget(), tkinter.Entry)
+
     def _has_content(self):
+        if self._uses_entry_api():
+            # The inner entry of CTkEntry may hold the placeholder text, so ask the
+            # wrapper for the real content instead of the inner widget.
+            return bool(self.textbox.get())
+
         # index("end-1c") is "1.0" exactly when the textbox is empty; avoids reading the whole content.
         return self.textbox.index("end-1c") != "1.0"
 

@@ -4,6 +4,7 @@ import customtkinter
 
 from gui.components.scrollable_frame import ScrollableFrame
 from gui.components.task_coordinator import task_coordinator
+from gui.components.widgets.content_menu import ContentMenu
 
 
 class BaseWidgets:
@@ -89,6 +90,9 @@ class BaseWidgets:
             button.configure(state="normal" if enabled else "disabled")
         entry.unbind("<Button-1>")
         entry.configure(state="normal")
+        # The lock is exposed so the content menu can refuse edits that Tk's
+        # state option would otherwise allow.
+        entry.input_locked = not enabled
         if not enabled:
             entry.bind("<Button-1>", self._block_entry_event)
 
@@ -96,6 +100,24 @@ class BaseWidgets:
     def _set_entry_text(entry, text):
         entry.delete(0, tkinter.END)
         entry.insert(0, text)
+
+    def _attach_content_menu(self, entry):
+        content_menu = ContentMenu(
+            parent=entry,
+            textbox=entry,
+            app_translator=self.app_translator,
+            font_family=self.font_family,
+            actions=[
+                ContentMenu.CUT,
+                ContentMenu.COPY,
+                ContentMenu.PASTE,
+                ContentMenu.CLEAR,
+                None,
+                ContentMenu.SELECT_ALL
+            ],
+        )
+        content_menu.bind_to()
+        entry.content_menu = content_menu
 
     @staticmethod
     def _block_entry_event(_):

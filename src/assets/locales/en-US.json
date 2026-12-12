@@ -298,6 +298,7 @@
       "completed_operation": "Completed Operation: {operation_name}",
       "operation_rejected_busy": "Another operation is already running: {operation_name}. Please wait for it to complete before starting a new one.",
       "copy": "Copy",
+      "cut": "Cut",
       "events_tab": "Events",
       "events_textbox_description": "All events will be logged here; the right-click context menu can be used to copy or clear the content.",
       "execute": "Execute",
@@ -309,6 +310,7 @@
       "offline_image_tooltip": "An offline image of Windows that is not the current system, usually a directory of an installed Windows or a directory of a mounted Windows image.",
       "on": "On",
       "online_image": "Online Image",
+      "paste": "Paste",
       "refresh": "Refresh",
       "select_all": "Select All"
     },
