@@ -1,2 +1,2 @@
-nuitka==4.4
-zstandard==0.25.0
+nuitka==4.4.3
+zstandard==0.26.0
