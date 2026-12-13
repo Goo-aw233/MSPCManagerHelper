@@ -631,8 +631,8 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
     def _refresh_get_dependencies_card_state(self):
         if (
             self.checkbox_system_webview2.get() == 1 or
-            self.checkbox_user_webview2.get() == 1 or
             self.checkbox_global_webview2.get() == 1 or
+            self.checkbox_user_webview2.get() == 1 or
             self.checkbox_windows_app_runtime.get() == 1
         ):
             self._set_card_state(self.get_dependencies_versions_card, "normal")
@@ -643,10 +643,10 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
         selected_dependencies = []
         if self.checkbox_system_webview2.get() == 1:
             selected_dependencies.append("system_webview2")
-        if self.checkbox_user_webview2.get() == 1:
-            selected_dependencies.append("user_webview2")
         if self.checkbox_global_webview2.get() == 1:
             selected_dependencies.append("global_webview2")
+        if self.checkbox_user_webview2.get() == 1:
+            selected_dependencies.append("user_webview2")
         if self.checkbox_windows_app_runtime.get() == 1:
             selected_dependencies.append("windows_app_runtime")
 
