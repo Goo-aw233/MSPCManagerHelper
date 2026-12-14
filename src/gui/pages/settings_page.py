@@ -9,9 +9,9 @@ from core import (
     PrerequisiteChecks
 )
 from gui.components import (
+    BaseWidgets,
     CTkIconButton,
     FLUENT_ICONS,
-    SettingsPageWidgets,
     task_coordinator
 )
 from handlers.shared import (
@@ -21,7 +21,11 @@ from handlers.shared import (
 from .base_page_frame import BaseInfoPageFrame
 
 
-class SettingsPage(BaseInfoPageFrame, SettingsPageWidgets):
+class SettingsPage(BaseInfoPageFrame, BaseWidgets):
+    # When setting up a card and there are generally no additional conditions,
+    # it does not need to be set as disabled.
+    _action_cards_initial_state = "normal"
+
     def __init__(self, parent, app_translator, font_family):
         super().__init__(
             parent=parent,
@@ -63,7 +67,7 @@ class SettingsPage(BaseInfoPageFrame, SettingsPageWidgets):
         }
         self.theme_map_rev = {v: k for k, v in self.theme_map.items()}
 
-        self.appearance_mode_optionemenu = self._create_settings_card(
+        self.appearance_mode_optionemenu = self._create_actions_card(
             self.personalization_group,
             self.app_translator.translate("pages.settings.appearance"),
             self.app_translator.translate("pages.settings.appearance_description"),
@@ -79,7 +83,7 @@ class SettingsPage(BaseInfoPageFrame, SettingsPageWidgets):
         self._create_separator(self.personalization_group)
 
         # --- Follow System Font ---
-        self.follow_system_font_switch = self._create_settings_card(
+        self.follow_system_font_switch = self._create_actions_card(
             self.personalization_group,
             self.app_translator.translate("pages.settings.follow_system_font_settings"),
             self.app_translator.translate("pages.settings.follow_system_font_settings_description"),
@@ -105,7 +109,7 @@ class SettingsPage(BaseInfoPageFrame, SettingsPageWidgets):
         }
         self.language_map_rev = {v: k for k, v in self.language_map.items()}
 
-        self.language_optionmenu = self._create_settings_card(
+        self.language_optionmenu = self._create_actions_card(
             self.language_group,
             self.app_translator.translate("pages.settings.app_display_language"),
             self.app_translator.translate("pages.settings.app_display_language_description"),
@@ -126,7 +130,7 @@ class SettingsPage(BaseInfoPageFrame, SettingsPageWidgets):
         self.reload_group = self._create_group_frame()
 
         # --- Reload UI ---
-        self.reload_ui_button = self._create_settings_card(
+        self.reload_ui_button = self._create_actions_card(
             self.reload_group,
             self.app_translator.translate("pages.settings.reload_ui"),
             self.app_translator.translate("pages.settings.reload_ui_description"),
@@ -149,7 +153,7 @@ class SettingsPage(BaseInfoPageFrame, SettingsPageWidgets):
             self.app_translator.translate("pages.settings.restart_program_option_help"): ["/help"],
         }
 
-        self.restart_program_optionmenu = self._create_settings_card(
+        self.restart_program_optionmenu = self._create_actions_card(
             self.reload_group,
             self.app_translator.translate("pages.settings.restart_program"),
             self.app_translator.translate("pages.settings.restart_program_description"),
@@ -180,7 +184,7 @@ class SettingsPage(BaseInfoPageFrame, SettingsPageWidgets):
         self.preferences_group = self._create_group_frame()
 
         # --- Support Developer ---
-        self.support_developer_switch = self._create_settings_card(
+        self.support_developer_switch = self._create_actions_card(
             self.preferences_group,
             self.app_translator.translate("pages.settings.support_developer"),
             self.app_translator.translate("pages.settings.support_developer_description"),
@@ -197,7 +201,7 @@ class SettingsPage(BaseInfoPageFrame, SettingsPageWidgets):
         self._create_separator(self.preferences_group)
 
         # --- Original Links ---
-        self.original_links_switch = self._create_settings_card(
+        self.original_links_switch = self._create_actions_card(
             self.preferences_group,
             self.app_translator.translate("pages.settings.original_links"),
             self.app_translator.translate("pages.settings.original_links_description"),
@@ -213,7 +217,7 @@ class SettingsPage(BaseInfoPageFrame, SettingsPageWidgets):
         self._create_separator(self.preferences_group)
 
         # --- Compatibility Mode ---
-        self.compatibility_mode_switch = self._create_settings_card(
+        self.compatibility_mode_switch = self._create_actions_card(
             self.preferences_group,
             self.app_translator.translate("pages.settings.compatibility_mode"),
             self.app_translator.translate("pages.settings.compatibility_mode_description"),
@@ -229,7 +233,7 @@ class SettingsPage(BaseInfoPageFrame, SettingsPageWidgets):
         self._create_separator(self.preferences_group)
 
         # --- Use Internal Viewer ---
-        self.use_internal_viewer_switch = self._create_settings_card(
+        self.use_internal_viewer_switch = self._create_actions_card(
             self.preferences_group,
             self.app_translator.translate("pages.settings.use_internal_viewer"),
             self.app_translator.translate("pages.settings.use_internal_viewer_description"),
@@ -249,7 +253,7 @@ class SettingsPage(BaseInfoPageFrame, SettingsPageWidgets):
         self.privacy_settings_group = self._create_group_frame()
 
         # --- Privacy Settings ---
-        self.privacy_settings_button = self._create_settings_card(
+        self.privacy_settings_button = self._create_actions_card(
             self.privacy_settings_group,
             self.app_translator.translate("pages.settings.privacy_settings"),
             self.app_translator.translate("pages.settings.privacy_settings_description"),
@@ -276,7 +280,7 @@ class SettingsPage(BaseInfoPageFrame, SettingsPageWidgets):
             self.advanced_group = self._create_group_frame()
 
             # --- Take Ownership ---
-            self.take_ownership_card = self._create_settings_card(
+            self.take_ownership_card = self._create_actions_card(
                 self.advanced_group,
                 self.app_translator.translate("pages.settings.take_ownership"),
                 self.app_translator.translate("pages.settings.take_ownership_description"),

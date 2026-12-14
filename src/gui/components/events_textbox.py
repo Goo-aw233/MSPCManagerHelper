@@ -3,6 +3,7 @@ import customtkinter
 from core import AppLogger
 
 from .widgets.content_menu import ContentMenu
+from .widgets.ctk_textblock import CTkTextBlock
 
 
 class EventsTextbox:
@@ -11,11 +12,12 @@ class EventsTextbox:
         self.font_family = font_family
         self.parent = parent
 
-        self.description_label = customtkinter.CTkLabel(
+        self.description_label = CTkTextBlock(
             parent,
             text=self.app_translator.translate("pages.common.events_textbox_description"),
             font=customtkinter.CTkFont(family=self.font_family, size=13),
-            anchor="center"
+            anchor="center",
+            justify="center"
         )
         self.description_label.pack(fill="x", padx=12, pady=(10, 0))
 

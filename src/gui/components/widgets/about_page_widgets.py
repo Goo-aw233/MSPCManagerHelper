@@ -1,6 +1,7 @@
 import customtkinter
 
 from .base_page_widgets import BaseWidgets
+from .ctk_textblock import CTkTextBlock
 
 
 class AboutPageWidgets(BaseWidgets):
@@ -13,7 +14,7 @@ class AboutPageWidgets(BaseWidgets):
         text_frame = customtkinter.CTkFrame(container, fg_color="transparent")
         text_frame.pack(side="left", fill="both", expand=True, padx=5)
 
-        title_label = customtkinter.CTkLabel(
+        title_label = CTkTextBlock(
             text_frame,
             text=title,
             font=customtkinter.CTkFont(family=self.font_family, size=14),
@@ -22,7 +23,7 @@ class AboutPageWidgets(BaseWidgets):
         title_label.pack(fill="x")
 
         if description:
-            desc_label = customtkinter.CTkLabel(
+            desc_label = CTkTextBlock(
                 text_frame,
                 text=description,
                 font=customtkinter.CTkFont(family=self.font_family, size=12),

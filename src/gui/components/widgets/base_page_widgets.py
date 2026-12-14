@@ -2,17 +2,23 @@ import tkinter
 
 import customtkinter
 
+from core import AppTranslator
 from gui.components.scrollable_frame import ScrollableFrame
 from gui.components.task_coordinator import task_coordinator
 from gui.components.widgets.content_menu import ContentMenu
+from gui.components.widgets.ctk_textblock import CTkTextBlock
 
 
 class BaseWidgets:
     scroll_frame: ScrollableFrame
     font_family: str
+    app_translator: AppTranslator
+
+    # Default state for action cards.
+    _action_cards_initial_state = "disabled"
 
     def _create_section_label(self, text):
-        label = customtkinter.CTkLabel(
+        label = CTkTextBlock(
             self.scroll_frame,
             text=text,
             font=customtkinter.CTkFont(family=self.font_family, size=16, weight="bold"),
@@ -45,7 +51,7 @@ class BaseWidgets:
         text_frame = customtkinter.CTkFrame(container, fg_color="transparent")
         text_frame.pack(side="left", fill="both", expand=True, padx=5)
 
-        title_label = customtkinter.CTkLabel(
+        title_label = CTkTextBlock(
             text_frame,
             text=title,
             font=customtkinter.CTkFont(family=self.font_family, size=14),
@@ -54,7 +60,7 @@ class BaseWidgets:
         title_label.pack(fill="x")
 
         if description:
-            desc_label = customtkinter.CTkLabel(
+            desc_label = CTkTextBlock(
                 text_frame,
                 text=description,
                 font=customtkinter.CTkFont(family=self.font_family, size=12),
@@ -69,9 +75,14 @@ class BaseWidgets:
             if "font" not in widget_kwargs:
                 widget_kwargs["font"] = customtkinter.CTkFont(family=self.font_family)
 
-            # Fail-safe: default new action widgets to disable. Section-end refresh
-            # functions immediately override this with the correct state.
-            widget_kwargs.setdefault("state", "disabled")
+            # OptionMenu renders its dropdown in a separate window, so the dropdown
+            # needs its own font; the menu itself only receives the shared `font`.
+            if widget_constructor is customtkinter.CTkOptionMenu and "dropdown_font" not in widget_kwargs:
+                widget_kwargs["dropdown_font"] = customtkinter.CTkFont(family=self.font_family)
+
+            # Fail-safe: cards start disabled. The section-end refresh immediately
+            # overrides this with the correct state.
+            widget_kwargs.setdefault("state", self._action_cards_initial_state)
 
             widget = widget_constructor(container, **widget_kwargs)
             widget.pack(side="right", padx=5)
@@ -85,7 +96,8 @@ class BaseWidgets:
             state = "disabled"
         card.configure(state=state)
 
-    def _set_entry_group_state(self, enabled, entry, button=None):
+    @staticmethod
+    def _set_entry_group_state(enabled, entry, button=None):
         """Lock or unlock an entry while keeping its placeholder consistent.
 
         Placeholder handling depends on CTkEntry internals, since CustomTkinter
@@ -108,7 +120,7 @@ class BaseWidgets:
     @staticmethod
     def _set_entry_text(entry, text):
         # A disabled entry silently discards writes, so it is enabled for the
-        # duration of the replacement and restored afterwards.
+        # duration of the replacement and restored afterward.
         state = entry.cget("state")
         entry.configure(state="normal")
         entry.delete(0, tkinter.END)

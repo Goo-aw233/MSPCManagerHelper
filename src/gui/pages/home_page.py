@@ -69,12 +69,10 @@ class HomePage(BaseInfoPageFrame, HomePageWidgets):
 
         self.welcome_group = self._create_group_frame()
 
-        self._create_info_textbox_card(
+        self._create_actions_card(
             self.welcome_group,
             self.app_translator.translate("pages.home.welcome_to").format(app_name=AppMetadata.APP_NAME),
-            self.app_translator.translate("pages.home.welcome_message"),
-            activate_scrollbars=True,
-            enable_text_selection=False
+            self.app_translator.translate("pages.home.welcome_message")
         )
         # === End of Welcome Section ===
 
@@ -195,12 +193,10 @@ class HomePage(BaseInfoPageFrame, HomePageWidgets):
             self.refresh_version_button.configure(state="disabled")
 
         # Show Loading Message
-        self._create_info_textbox_card(
+        self._create_actions_card(
             self.mspcm_version_group,
             self.app_translator.translate("pages.home.mspcm_version_is"),
-            self.app_translator.translate("pages.home.loading"),
-            activate_scrollbars=True,
-            enable_text_selection=False
+            self.app_translator.translate("pages.home.loading")
         )
 
         # Start a Thread to Fetch the Version Info
@@ -272,7 +268,7 @@ class HomePage(BaseInfoPageFrame, HomePageWidgets):
 
         # Microsoft PC Manager Version Info
         if mspcm_version:
-            self.mspcm_version_card = self._create_info_textbox_card(
+            self._create_actions_card(
                 self.mspcm_version_group,
                 self.app_translator.translate("pages.home.mspcm_version_is"),
                 f"{self.app_translator.translate('pages.home.mspcm_version_is')}: {mspcm_version}",
@@ -283,17 +279,14 @@ class HomePage(BaseInfoPageFrame, HomePageWidgets):
                     log_file_path=self.log_file_path,
                     app_translator=self.app_translator
                 ),
-                activate_scrollbars=True,
-                enable_text_selection=False
+                state="normal"
             )
             self.logger.info(f"Loaded Microsoft PC Manager Version: {mspcm_version}")
         else:
-            self.mspcm_version_card = self._create_info_textbox_card(
+            self._create_actions_card(
                 self.mspcm_version_group,
                 self.app_translator.translate("pages.home.mspcm_version_is"),
-                self.app_translator.translate("pages.home.load_mspcm_version_info_failed"),
-                activate_scrollbars=True,
-                enable_text_selection=False
+                self.app_translator.translate("pages.home.load_mspcm_version_info_failed")
             )
             self.logger.warning("Failed to load Microsoft PC Manager version.")
 
@@ -301,7 +294,7 @@ class HomePage(BaseInfoPageFrame, HomePageWidgets):
         if mspcm_beta_version:
             self._create_separator(self.mspcm_version_group)
 
-            self.mspcm_beta_version_card = self._create_info_textbox_card(
+            self._create_actions_card(
                 self.mspcm_version_group,
                 self.app_translator.translate("pages.home.mspcm_beta_version_is"),
                 f"{self.app_translator.translate('pages.home.mspcm_beta_version_is')}: {mspcm_beta_version}",
@@ -312,8 +305,7 @@ class HomePage(BaseInfoPageFrame, HomePageWidgets):
                     log_file_path=self.log_file_path,
                     app_translator=self.app_translator
                 ),
-                activate_scrollbars=True,
-                enable_text_selection=False
+                state="normal"
             )
             self.logger.info(f"Loaded Microsoft PC Manager Public Beta Version: {mspcm_beta_version}")
 
@@ -321,7 +313,7 @@ class HomePage(BaseInfoPageFrame, HomePageWidgets):
         windows_info = PrerequisiteChecks.get_windows_installation_information()
 
         if windows_info:
-            self._create_info_textbox_card(
+            self._create_selectable_text_card(
                 self.windows_specifications_group,
                 self.app_translator.translate("pages.home.windows_installation_info"),
                 windows_info,
@@ -336,12 +328,10 @@ class HomePage(BaseInfoPageFrame, HomePageWidgets):
                     logger=self.logger,
                     log_file_path=self.log_file_path,
                     app_translator=self.app_translator
-                ),
-                activate_scrollbars=True,
-                enable_text_selection=True
+                )
             )
         else:
-            self._create_info_textbox_card(
+            self._create_selectable_text_card(
                 self.windows_specifications_group,
                 self.app_translator.translate("pages.home.windows_installation_info"),
                 self.app_translator.translate("pages.home.load_windows_installation_info_failed"),
@@ -354,9 +344,7 @@ class HomePage(BaseInfoPageFrame, HomePageWidgets):
                     logger=self.logger,
                     log_file_path=self.log_file_path,
                     app_translator=self.app_translator
-                ),
-                activate_scrollbars=True,
-                enable_text_selection=True
+                )
             )
 
     def _load_system_checks(self):
@@ -375,12 +363,10 @@ class HomePage(BaseInfoPageFrame, HomePageWidgets):
 
         if attention_messages:
             self._create_separator(self.windows_specifications_group)
-            self._create_info_textbox_card(
+            self._create_actions_card(
                 self.windows_specifications_group,
                 self.app_translator.translate("pages.home.attention"),
-                "\n\n".join(attention_messages),
-                activate_scrollbars=True,
-                enable_text_selection=False,
+                "\n\n".join(attention_messages)
             )
 
     def _on_long_paths_click(self):

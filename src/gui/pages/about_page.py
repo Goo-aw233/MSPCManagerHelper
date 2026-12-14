@@ -12,7 +12,7 @@ from gui.components import (
     CTkIconButton,
     FLUENT_ICONS
 )
-from gui.components.widgets import ContentMenu
+from gui.components.widgets import CTkTextBlock, ContentMenu
 from handlers.shared import (
     URILauncher,
     ViewTextFile
@@ -58,7 +58,7 @@ class AboutPage(BaseInfoPageFrame, AboutPageWidgets):
         contributors_text_frame = customtkinter.CTkFrame(contributors_container, fg_color="transparent")
         contributors_text_frame.pack(side="left", fill="both", expand=True, padx=5)
 
-        customtkinter.CTkLabel(
+        CTkTextBlock(
             contributors_text_frame,
             text=self.app_translator.translate("pages.about.contributors"),
             font=customtkinter.CTkFont(family=self.font_family, size=14),
@@ -101,7 +101,7 @@ class AboutPage(BaseInfoPageFrame, AboutPageWidgets):
             translators_text_frame = customtkinter.CTkFrame(translators_container, fg_color="transparent")
             translators_text_frame.pack(side="left", fill="both", expand=True, padx=5)
 
-            customtkinter.CTkLabel(
+            CTkTextBlock(
                 translators_text_frame,
                 text=self.app_translator.translate("pages.about.translators"),
                 font=customtkinter.CTkFont(family=self.font_family, size=14),
@@ -204,7 +204,7 @@ class AboutPage(BaseInfoPageFrame, AboutPageWidgets):
             notices_text_frame = customtkinter.CTkFrame(notices_container, fg_color="transparent")
             notices_text_frame.pack(side="left", fill="both", expand=True, padx=5)
 
-            customtkinter.CTkLabel(
+            CTkTextBlock(
                 notices_text_frame,
                 text=self.app_translator.translate("pages.about.third_party_notices"),
                 font=customtkinter.CTkFont(family=self.font_family, size=14),

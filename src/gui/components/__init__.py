@@ -13,7 +13,6 @@ from .widgets import (
     CTkIconButton,
     CTkNavButton,
     HomePageWidgets,
-    SettingsPageWidgets,
 )
 
 __all__ = [
@@ -26,6 +25,5 @@ __all__ = [
     "HomePageWidgets",
     "OperationRunner",
     "ScrollableFrame",
-    "SettingsPageWidgets",
     "task_coordinator",
 ]

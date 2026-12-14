@@ -9,6 +9,7 @@ from gui.components import (
     ScrollableFrame,
     task_coordinator
 )
+from gui.components.widgets import CTkTextBlock
 
 
 class BaseInfoPageFrame(customtkinter.CTkFrame):
@@ -54,12 +55,14 @@ class BaseInfoPageFrame(customtkinter.CTkFrame):
         self.grid_rowconfigure(1, weight=1)
 
         # Page Title Label
-        self.page_title_label = customtkinter.CTkLabel(
+        # sticky="ew" hands the column width to the title, which the text block needs
+        # to wrap long page names instead of being clipped by the window edge.
+        self.page_title_label = CTkTextBlock(
             self,
             text=self.app_translator.translate(page_title_key), # Translation key for the page title.
             font=customtkinter.CTkFont(family=self.font_family, size=24, weight="bold")
         )
-        self.page_title_label.grid(row=0, column=0, sticky="w", padx=20, pady=(20, 10))
+        self.page_title_label.grid(row=0, column=0, sticky="ew", padx=20, pady=(20, 10))
 
         # Scrollable Content
         self.scroll_frame = ScrollableFrame(self, fg_color="transparent")
