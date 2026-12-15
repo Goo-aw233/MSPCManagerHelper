@@ -287,18 +287,19 @@ class MainWindow(customtkinter.CTk):
         # Create Navigation Buttons
         t4 = time.perf_counter()
         nav_button_specs = [
-            ("home_button", FLUENT_ICONS["home"], "pages.navigation.home", self.home_button_event, 1),
-            ("maintenance_button", FLUENT_ICONS["maintenance"], "pages.navigation.maintenance", self.maintenance_button_event, 2),
-            ("installer_button", FLUENT_ICONS["installer"], "pages.navigation.installer", self.installer_button_event, 3),
-            ("uninstaller_button", FLUENT_ICONS["uninstaller"], "pages.navigation.uninstaller", self.uninstaller_button_event, 4),
-            ("utilities_button", FLUENT_ICONS["utilities"], "pages.navigation.utilities", self.utilities_button_event, 5),
-            ("toolbox_button", FLUENT_ICONS["toolbox"], "pages.navigation.toolbox", self.toolbox_button_event, 6),
+            ("home", FLUENT_ICONS["home"], "pages.navigation.home", self.home_button_event, 1),
+            ("maintenance", FLUENT_ICONS["maintenance"], "pages.navigation.maintenance", self.maintenance_button_event, 2),
+            ("installer", FLUENT_ICONS["installer"], "pages.navigation.installer", self.installer_button_event, 3),
+            ("uninstaller", FLUENT_ICONS["uninstaller"], "pages.navigation.uninstaller", self.uninstaller_button_event, 4),
+            ("utilities", FLUENT_ICONS["utilities"], "pages.navigation.utilities", self.utilities_button_event, 5),
+            ("toolbox", FLUENT_ICONS["toolbox"], "pages.navigation.toolbox", self.toolbox_button_event, 6),
             # Leave a row to place the following buttons at the bottom.
-            ("settings_button", FLUENT_ICONS["settings"], "pages.navigation.settings", self.settings_button_event, 8),
-            ("about_button", FLUENT_ICONS["about"], "pages.navigation.about", self.about_button_event, 9),
+            ("settings", FLUENT_ICONS["settings"], "pages.navigation.settings", self.settings_button_event, 8),
+            ("about", FLUENT_ICONS["about"], "pages.navigation.about", self.about_button_event, 9),
         ]
-        for attr_name, icon_char, text_key, command, row in nav_button_specs:
-            setattr(self, attr_name, self._create_nav_button(icon_char, text_key, command, row))
+        self.nav_buttons: dict[str, tuple[CTkNavButton, str]] = {}
+        for page_name, icon_char, text_key, command, row in nav_button_specs:
+            self.nav_buttons[page_name] = (self._create_nav_button(icon_char, text_key, command, row), text_key)
         self.logger.debug(f"Navigation Buttons Creation Completed in: {time.perf_counter() - t4:.5f} s")
 
         # Create Main Frame
@@ -356,19 +357,13 @@ class MainWindow(customtkinter.CTk):
         elapsed = time.perf_counter() - start_time
         self.logger.debug(f"UI Configuration Completed in: {elapsed:.5f} s")
 
-    def select_frame_by_page_name(self, page_name):
+    def select_frame_by_page_name(self, page_name: str):
         # Update current page name for refresh_ui reference.
         self.current_page_name = page_name
 
         # Set button color for selected button.
-        self.home_button.configure(fg_color=("gray75", "gray25") if page_name == "home" else "transparent")
-        self.maintenance_button.configure(fg_color=("gray75", "gray25") if page_name == "maintenance" else "transparent")
-        self.installer_button.configure(fg_color=("gray75", "gray25") if page_name == "installer" else "transparent")
-        self.uninstaller_button.configure(fg_color=("gray75", "gray25") if page_name == "uninstaller" else "transparent")
-        self.utilities_button.configure(fg_color=("gray75", "gray25") if page_name == "utilities" else "transparent")
-        self.toolbox_button.configure(fg_color=("gray75", "gray25") if page_name == "toolbox" else "transparent")
-        self.settings_button.configure(fg_color=("gray75", "gray25") if page_name == "settings" else "transparent")
-        self.about_button.configure(fg_color=("gray75", "gray25") if page_name == "about" else "transparent")
+        for name, (button, _) in self.nav_buttons.items():
+            button.configure(fg_color=("gray75", "gray25") if page_name == name else "transparent")
 
         # Hide All Pages
         self.home_page.pack_forget()
@@ -492,18 +487,8 @@ class MainWindow(customtkinter.CTk):
 
         # Nav Buttons
         button_font = customtkinter.CTkFont(family=self.font_family)
-        nav_buttons = [
-            (self.home_button, "pages.navigation.home"),
-            (self.maintenance_button, "pages.navigation.maintenance"),
-            (self.installer_button, "pages.navigation.installer"),
-            (self.uninstaller_button, "pages.navigation.uninstaller"),
-            (self.utilities_button, "pages.navigation.utilities"),
-            (self.toolbox_button, "pages.navigation.toolbox"),
-            (self.settings_button, "pages.navigation.settings"),
-            (self.about_button, "pages.navigation.about"),
-        ]
-        for btn, key in nav_buttons:
-            btn.configure(font=button_font, text=self.app_translator.translate(key))
+        for button, text_key in self.nav_buttons.values():
+            button.configure(font=button_font, text=self.app_translator.translate(text_key))
 
         # Recreate Pages
         current_page_name = self.current_page_name or "home"
