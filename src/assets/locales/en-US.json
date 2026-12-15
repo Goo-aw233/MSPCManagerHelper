@@ -117,10 +117,6 @@
       "extracting_procdump_error": "An Error Occurred While Extracting ProcDump:\n{error}",
       "local_file_not_found": "Local ProcDump file not found."
     },
-    "message": {
-    },
-    "toolbox": {
-    },
     "uninstaller": {
       "cleaning_edge_user_data": "Cleaning Microsoft Edge user data...",
       "confirm_safe_cleanup_message": "Microsoft PC Manager uninstallation may not have completed successfully. Do you want to continue cleaning up?\nThis only applies to the selected items. Choosing 'Yes' will clean up all selected items, choosing 'No' will only clean up safe items, and choosing 'Cancel' will cancel all cleanup operations.",

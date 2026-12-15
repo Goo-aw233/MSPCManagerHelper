@@ -118,10 +118,6 @@
       "extracting_procdump_error": "解壓縮 ProcDump 時發生錯誤：\n{error}",
       "local_file_not_found": "找不到本機 ProcDump 檔案。"
     },
-    "message": {
-    },
-    "toolbox": {
-    },
     "uninstaller": {
       "cleaning_edge_user_data": "正在清理 Microsoft Edge 使用者資料...",
       "confirm_safe_cleanup_message": "Microsoft 電腦管家解除安裝可能尚未成功，是否繼續清理？\n僅適用於勾選的項目。選擇「是」將清理所有勾選的項目，選擇「否」僅清理安全項目，選擇「取消」將取消所有的清理操作。",

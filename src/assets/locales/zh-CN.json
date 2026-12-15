@@ -118,10 +118,6 @@
       "extracting_procdump_error": "提取 ProcDump 时发生错误：\n{error}",
       "local_file_not_found": "未找到本地 ProcDump 文件。"
     },
-    "message": {
-    },
-    "toolbox": {
-    },
     "uninstaller": {
       "cleaning_edge_user_data": "正在清理 Microsoft Edge 用户数据...",
       "confirm_safe_cleanup_message": "微软电脑管家卸载可能尚未成功，是否继续清理？\n仅适用于勾选的项目。选择“是”将清理所有勾选的项目，选择“否”仅清理安全项目，选择“取消”将取消所有的清理操作。",

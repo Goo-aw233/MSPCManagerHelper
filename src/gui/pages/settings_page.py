@@ -264,7 +264,7 @@ class SettingsPage(BaseInfoPageFrame, BaseWidgets):
             command=lambda: URILauncher.launch_uri(
                 uri="ms-settings:privacy",
                 target_name="Privacy & Security Settings",
-                messagebox_error_message="pages.settings.open_privacy_settings_error",
+                messagebox_error_message="handlers.open_privacy_settings_error",
                 logger=self.logger,
                 log_file_path=self.log_file_path,
                 app_translator=self.app_translator
