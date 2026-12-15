@@ -570,6 +570,10 @@ class InstallerPage(BaseFuncPageFrame, BaseWidgets):
     # ~ Install Microsoft EdgeWebView2 Runtime ~
     def _refresh_install_webview2_state(self):
         is_via_edgeupdate = self.install_webview2_installer_var.get() == "via_edgeupdate"
+        edgeupdate_available = InstallMicrosoftEdgeWebView2Runtime.is_edgeupdate_available()
+        self.via_edgeupdate_radiobutton.configure(
+            state="normal" if edgeupdate_available else "disabled"
+        )
 
         # Silent Install is not applicable when installing via EdgeUpdate.
         if is_via_edgeupdate:
@@ -578,8 +582,7 @@ class InstallerPage(BaseFuncPageFrame, BaseWidgets):
         else:
             self.silent_install_checkbox.configure(state="normal")
 
-        if (is_via_edgeupdate
-                and not InstallMicrosoftEdgeWebView2Runtime.is_edgeupdate_available()):
+        if is_via_edgeupdate and not edgeupdate_available:
             self.logger.warning(
                 "MicrosoftEdgeUpdate.exe is not available. "
                 "Disabling 'Install via EdgeUpdate' option.")
