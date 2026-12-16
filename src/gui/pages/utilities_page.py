@@ -141,6 +141,13 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
         if extra_hash_algos:
             hash_algo_rows.append(extra_hash_algos)
 
+        # Disable family algorithms unsupported by the backend, e.g. OpenSSL without MD5.
+        # Match by normalized names because the same algorithm may be spelled differently.
+        available_hash_algo_names = {
+            _normalized_hash_algo_name(hash_algo_key)
+            for hash_algo_key in hashlib.algorithms_available
+        }
+
         # Pass the algorithm name into the module to avoid different naming conventions.
         self.hash_algo_display_names = {
             hash_algo_key: hash_algo_name
@@ -187,9 +194,21 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
                 cb.grid(row=row_index, column=column_index, sticky="w", padx=10, pady=5)
                 self.hash_checkbox_widgets[algo_key] = cb
 
+                if _normalized_hash_algo_name(algo_key) not in available_hash_algo_names:
+                    cb.configure(state="disabled")
+                    self.logger.debug(
+                        f"Hash algorithm '{algo_key}' is not in hashlib.algorithms_available. Disabling checkbox."
+                    )
+
                 if algo_key in self.hash_algo_tooltips:
                     CTkToolTip(cb, message=self.app_translator.translate(self.hash_algo_tooltips[algo_key]),
                                font=(self.font_family, 12))
+
+        if not any(
+                cb.cget("state") == "normal" for cb in self.hash_checkbox_widgets.values()
+        ):
+            self.select_all_checkbox.configure(state="disabled")
+            self.logger.warning("No hash algorithms are available, disabled the Select All checkbox.")
 
         # Apply Initial State
         self._refresh_compute_hashes_state()
@@ -614,13 +633,19 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
     # ~~~ Features Functions ~~~
     # ~ Compute Files Hashes ~
     def _refresh_compute_hashes_options_state(self):
-        if all(cb.get() == 1 for cb in self.hash_checkbox_widgets.values()):
+        enabled_checkboxes = [
+            cb for cb in self.hash_checkbox_widgets.values() if cb.cget("state") == "normal"
+        ]
+        if enabled_checkboxes and all(cb.get() == 1 for cb in enabled_checkboxes):
             self.select_all_checkbox.select()
         else:
             self.select_all_checkbox.deselect()
 
     def _refresh_compute_hashes_card_state(self):
-        if any(cb.get() == 1 for cb in self.hash_checkbox_widgets.values()):
+        if any(
+            cb.get() == 1 and cb.cget("state") == "normal"
+            for cb in self.hash_checkbox_widgets.values()
+        ):
             self._set_card_state(self.compute_files_hashes_card, "normal")
         else:
             self._set_card_state(self.compute_files_hashes_card, "disabled")
@@ -632,6 +657,8 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
     def _toggle_select_all(self):
         state = self.select_all_checkbox.get()
         for cb in self.hash_checkbox_widgets.values():
+            if cb.cget("state") != "normal":
+                continue
             cb.select() if state else cb.deselect()
         self._refresh_compute_hashes_state()
 
@@ -645,7 +672,10 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
             logger=self.logger,
             app_translator=self.app_translator,
             log_callback=self.events_textbox.log_to_events,
-            selected_algos=[k for k, v in self.hash_checkbox_widgets.items() if v.get() == 1],
+            selected_algos=[
+                k for k, v in self.hash_checkbox_widgets.items()
+                if v.get() == 1 and v.cget("state") == "normal"
+            ],
             algo_display_names=self.hash_algo_display_names,
             uppercase_results=self.uppercase_all_results.get() == 1
         )
