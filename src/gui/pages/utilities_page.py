@@ -1,3 +1,4 @@
+import hashlib
 import queue
 import threading
 import time
@@ -29,6 +30,10 @@ from modules.utilities import (
     SwitchRegions,
     ViewInstalledSecurityProducts
 )
+
+
+def _normalized_hash_algo_name(algo_name):
+    return algo_name.upper().replace("-", "").replace("_", "")
 
 
 class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
@@ -83,12 +88,73 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
 
         self._create_separator(file_management_frame)
 
+        self.hash_algos = {
+            "md5": "MD5",
+            "sha1": "SHA1",
+            "sha224": "SHA224",
+            "sha256": "SHA256",
+            "sha384": "SHA384",
+            "sha512": "SHA512",
+            "sha3_224": "SHA3-224",
+            "sha3_256": "SHA3-256",
+            "sha3_384": "SHA3-384",
+            "sha3_512": "SHA3-512",
+            "shake_128": "SHAKE128",
+            "shake_256": "SHAKE256",
+            "blake2b": "BLAKE2b",
+            "blake2s": "BLAKE2s"
+        }
+        self.hash_algo_tooltips = {
+            "shake_128": "pages.utilities.shake_128_tooltip",
+            "shake_256": "pages.utilities.shake_256_tooltip",
+            "blake2b": "pages.utilities.blake2b_tooltip",
+            "blake2s": "pages.utilities.blake2s_tooltip"
+        }
+        self.hash_algo_family_rows = (
+            # MD5, SHA1, SHA2 Family
+            ("md5", "sha1", "sha224", "sha256", "sha384", "sha512"),
+            # SHA3 Family
+            ("sha3_224", "sha3_256", "sha3_384", "sha3_512", "shake_128", "shake_256"),
+            # BLAKE2 Family
+            ("blake2b", "blake2s"),
+        )
+
+        hash_algo_rows = [
+            [(hash_algo_key, self.hash_algos[hash_algo_key]) for hash_algo_key in family_row]
+            for family_row in self.hash_algo_family_rows
+        ]
+
+        # Algorithms that are actually available in the current interpreter but not within
+        # the family are listed on a separate line, with names unified in uppercase.
+        listed_hash_algo_names = {
+            _normalized_hash_algo_name(hash_algo_key)
+            for family_row in self.hash_algo_family_rows
+            for hash_algo_key in family_row
+        }
+        extra_hash_algos = []
+        for hash_algo_key in sorted(hashlib.algorithms_available):
+            normalized_name = _normalized_hash_algo_name(hash_algo_key)
+            if normalized_name in listed_hash_algo_names:
+                continue
+            listed_hash_algo_names.add(normalized_name)
+            extra_hash_algos.append((hash_algo_key, hash_algo_key.upper()))
+        if extra_hash_algos:
+            hash_algo_rows.append(extra_hash_algos)
+
+        # Pass the algorithm name into the module to avoid different naming conventions.
+        self.hash_algo_display_names = {
+            hash_algo_key: hash_algo_name
+            for hash_algo_row in hash_algo_rows
+            for hash_algo_key, hash_algo_name in hash_algo_row
+        }
+
         # - Hash Algorithm Checkboxes -
+        # Line height convention: first line 42, each additional line + 35 in height.
         self.hash_checkboxes_frame = ScrollableFrame(
             file_management_frame,
             orientation="horizontal",
             fg_color="transparent",
-            height=112
+            height=42 + 35 * len(hash_algo_rows)
         )
         self.hash_checkboxes_frame.pack(fill="x", padx=10, pady=5)
 
@@ -108,54 +174,22 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
         )
         self.uppercase_all_results.grid(row=0, column=1, sticky="w", padx=10, pady=5)
 
-        self.hash_algos = {
-            "md5": "MD5",
-            "sha1": "SHA1",
-            "sha224": "SHA224",
-            "sha256": "SHA256",
-            "sha384": "SHA384",
-            "sha512": "SHA512",
-            "sha3_224": "SHA3_224",
-            "sha3_256": "SHA3_256",
-            "sha3_384": "SHA3_384",
-            "sha3_512": "SHA3_512",
-            "shake_128": "Shake128",
-            "shake_256": "Shake256",
-            "blake2b": "Blake2b",
-            "blake2s": "Blake2s"
-        }
-        self.hash_algo_tooltips = {
-            "shake_128": "pages.utilities.shake_128_tooltip",
-            "shake_256": "pages.utilities.shake_256_tooltip",
-            "blake2b": "pages.utilities.blake2b_tooltip",
-            "blake2s": "pages.utilities.blake2s_tooltip"
-        }
         self.hash_checkbox_widgets = {}
 
-        total_algos = len(self.hash_algos)
-        row1_count = (total_algos + 1) // 2
+        for row_index, hash_algo_row in enumerate(hash_algo_rows, start=1):
+            for column_index, (algo_key, algo_name) in enumerate(hash_algo_row):
+                cb = customtkinter.CTkCheckBox(
+                    self.hash_checkboxes_frame,
+                    text=algo_name,
+                    command=self._refresh_compute_hashes_state,
+                    font=customtkinter.CTkFont(family=self.font_family)
+                )
+                cb.grid(row=row_index, column=column_index, sticky="w", padx=10, pady=5)
+                self.hash_checkbox_widgets[algo_key] = cb
 
-        for i, (algo_key, algo_name) in enumerate(self.hash_algos.items()):
-            cb = customtkinter.CTkCheckBox(
-                self.hash_checkboxes_frame,
-                text=algo_name,
-                command=self._refresh_compute_hashes_state,
-                font=customtkinter.CTkFont(family=self.font_family)
-            )
-
-            if i < row1_count:
-                r = 1
-                c = i
-            else:
-                r = 2
-                c = i - row1_count
-
-            cb.grid(row=r, column=c, sticky="w", padx=10, pady=5)
-            self.hash_checkbox_widgets[algo_key] = cb
-
-            if algo_key in self.hash_algo_tooltips:
-                CTkToolTip(cb, message=self.app_translator.translate(self.hash_algo_tooltips[algo_key]),
-                           font=(self.font_family, 12))
+                if algo_key in self.hash_algo_tooltips:
+                    CTkToolTip(cb, message=self.app_translator.translate(self.hash_algo_tooltips[algo_key]),
+                               font=(self.font_family, 12))
 
         # Apply Initial State
         self._refresh_compute_hashes_state()
@@ -612,6 +646,7 @@ class UtilitiesPage(BaseFuncPageFrame, BaseWidgets):
             app_translator=self.app_translator,
             log_callback=self.events_textbox.log_to_events,
             selected_algos=[k for k, v in self.hash_checkbox_widgets.items() if v.get() == 1],
+            algo_display_names=self.hash_algo_display_names,
             uppercase_results=self.uppercase_all_results.get() == 1
         )
 
