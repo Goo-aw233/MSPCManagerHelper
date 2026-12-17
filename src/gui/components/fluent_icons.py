@@ -8,8 +8,17 @@ To add a new icon, look up ``ic_fluent_<name>_24_regular`` in
 FluentSystemIcons-Regular.json, take its decimal codepoint and add an entry:
 ``"<semantic name>": chr(<codepoint>),``
 
-More character mappings for FluentSystemIcons-Regular.ttf
-Ref: https://github.com/microsoft/fluentui-system-icons/blob/main/fonts/FluentSystemIcons-Regular.json
+Information About FluentSystemIcons-Regular.ttf:
+Version At the Time of Commit: 1.1.338
+Archived Font:
+https://github.com/microsoft/fluentui-system-icons/blob/fb047fb395f45ccf1129f8eaee672c9dfa99152e/fonts/FluentSystemIcons-Regular.ttf
+Archived JSON:
+https://github.com/microsoft/fluentui-system-icons/blob/fb047fb395f45ccf1129f8eaee672c9dfa99152e/fonts/FluentSystemIcons-Regular.json
+
+FluentSystemIcons-Regular.ttf Download:
+https://github.com/microsoft/fluentui-system-icons/blob/main/fonts/FluentSystemIcons-Regular.ttf
+More Character Mappings for FluentSystemIcons-Regular.ttf:
+https://github.com/microsoft/fluentui-system-icons/blob/main/fonts/FluentSystemIcons-Regular.json
 """
 
 from typing import Final
@@ -18,6 +27,7 @@ FLUENT_ICONS: Final = {
     # ===== Icon Button =====
     "administrator": chr(63680), # ic_fluent_window_shield_24_regular
     "help": chr(63038),          # ic_fluent_question_circle_24_regular
+    "open": chr(62851),          # ic_fluent_open_24_regular
     "power": chr(62991),         # ic_fluent_power_24_regular
     "privacy": chr(63167),       # ic_fluent_shield_24_regular
     "refresh": chr(61758),       # ic_fluent_arrow_clockwise_24_regular

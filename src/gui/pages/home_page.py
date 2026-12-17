@@ -272,8 +272,10 @@ class HomePage(BaseInfoPageFrame, HomePageWidgets):
                 self.mspcm_version_group,
                 self.app_translator.translate("pages.home.mspcm_version_is"),
                 f"{self.app_translator.translate('pages.home.mspcm_version_is')}: {mspcm_version}",
-                customtkinter.CTkButton,
+                CTkIconButton,
                 text=self.app_translator.translate("pages.home.start_mspcm"),
+                icon_char=FLUENT_ICONS["open"],
+                icon_size=16,
                 command=lambda: StartMSPCM.start_mspcm(
                     logger=self.logger,
                     log_file_path=self.log_file_path,
@@ -298,8 +300,10 @@ class HomePage(BaseInfoPageFrame, HomePageWidgets):
                 self.mspcm_version_group,
                 self.app_translator.translate("pages.home.mspcm_beta_version_is"),
                 f"{self.app_translator.translate('pages.home.mspcm_beta_version_is')}: {mspcm_beta_version}",
-                customtkinter.CTkButton,
+                CTkIconButton,
                 text=self.app_translator.translate("pages.home.start_mspcm_beta"),
+                icon_char=FLUENT_ICONS["open"],
+                icon_size=16,
                 command=lambda: StartMSPCMBeta.start_mspcm_beta(
                     logger=self.logger,
                     log_file_path=self.log_file_path,
