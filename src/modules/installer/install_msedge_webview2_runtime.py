@@ -2,6 +2,7 @@ import subprocess
 from pathlib import Path
 
 from core import (
+    AdvancedStartup,
     AppResources,
     PathResolver,
     PrerequisiteChecks
@@ -135,7 +136,7 @@ class InstallMicrosoftEdgeWebView2Runtime:
         self._launch_installer(file_path)
 
     def _install_via_edgeupdate(self):
-        edgeupdate_path = self._find_edgeupdate_path()
+        edgeupdate_path, is_user_level = self._find_edgeupdate_path()
         if not edgeupdate_path:
             self.logger.error(
                 "MicrosoftEdgeUpdate.exe not found. Unable to install via EdgeUpdate."
@@ -145,13 +146,16 @@ class InstallMicrosoftEdgeWebView2Runtime:
             )
             return
 
+        needs_admin = "false" if is_user_level else "prefers"
         args = [
             str(edgeupdate_path),
             "/installsource", "taggedmi",
+            # taggedmi = Tagged Metainstaller, and supports ``offline`` args.
             "/install",
             "appguid={F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
             "&appname=Microsoft%20Edge%20Webview2%20Runtime"
-            "&needsadmin=prefers",
+            # "&repairtype=windowsonlinerepair" # Online Repair Argument
+            f"&needsadmin={needs_admin}",
         ]
 
         self._log(
@@ -213,22 +217,25 @@ class InstallMicrosoftEdgeWebView2Runtime:
 
     @staticmethod
     def _find_edgeupdate_path():
-        local_app_data = PathResolver.local_app_data()
-        program_files_x86 = PathResolver.program_files_x86()
+        is_elevated = (
+            AdvancedStartup.is_administrator()
+            and not AdvancedStartup.is_bypass_checks()
+        )
+        base_dir = (
+            PathResolver.program_files_x86() if is_elevated
+            else PathResolver.local_app_data()
+        )
+        candidate = base_dir / "Microsoft" / "EdgeUpdate" / "MicrosoftEdgeUpdate.exe"
+        is_user_level = not is_elevated
+        if candidate.is_file():
+            return candidate, is_user_level
 
-        candidates = [
-            local_app_data / "Microsoft" / "EdgeUpdate" / "MicrosoftEdgeUpdate.exe",
-            program_files_x86 / "Microsoft" / "EdgeUpdate" / "MicrosoftEdgeUpdate.exe",
-        ]
-
-        for candidate in candidates:
-            if candidate.is_file():
-                return candidate
-        return None
+        return None, is_user_level
 
     @staticmethod
     def is_edgeupdate_available():
-        return InstallMicrosoftEdgeWebView2Runtime._find_edgeupdate_path() is not None
+        edgeupdate_path, _ = InstallMicrosoftEdgeWebView2Runtime._find_edgeupdate_path()
+        return edgeupdate_path is not None
 
     def _try_reuse_cached(self, file_path, sha256_path):
         if not file_path.exists() or not sha256_path.exists():
