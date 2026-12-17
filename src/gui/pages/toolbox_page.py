@@ -171,8 +171,8 @@ class ToolboxPage(BaseInfoPageFrame, BaseWidgets):
             widget_constructor=customtkinter.CTkButton,
             text=self.app_translator.translate("pages.toolbox.download"),
             command=lambda: URILauncher.launch_url(
-                url="https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads-archive" + AppSettings.get_support_developer_tracking_id(),
-                windows_app_runtime_download_url="https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads-archive" + AppSettings.get_support_developer_tracking_id(),
+                url="https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads" + AppSettings.get_support_developer_tracking_id(),
+                windows_app_runtime_download_url="https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads" + AppSettings.get_support_developer_tracking_id(),
                 target_name="Windows App Runtime Download Page",
                 messagebox_error_message="handlers.open_windows_app_runtime_download_page_error",
                 logger=self.logger,
