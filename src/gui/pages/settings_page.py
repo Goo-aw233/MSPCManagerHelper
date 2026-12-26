@@ -1,3 +1,5 @@
+from tkinter import messagebox
+
 import customtkinter
 from CTkToolTip import CTkToolTip
 
@@ -14,6 +16,7 @@ from gui.components import (
     FLUENT_ICONS,
     task_coordinator
 )
+from handlers.private import EnableLongPaths
 from handlers.shared import (
     RestartProgram,
     URILauncher
@@ -244,6 +247,24 @@ class SettingsPage(BaseInfoPageFrame, BaseWidgets):
             command=self._change_use_internal_viewer
         )
         self._apply_switch_state(self.use_internal_viewer_switch, AppSettings.is_use_internal_viewer_enabled())
+
+        # --- Separator ---
+        self._create_separator(self.preferences_group)
+
+        # --- Long Paths ---
+        long_paths_enabled = PrerequisiteChecks.check_if_long_paths_enabled()
+        self.long_paths_switch = self._create_actions_card(
+            self.preferences_group,
+            self.app_translator.translate("pages.settings.long_paths"),
+            self.app_translator.translate("pages.settings.long_paths_description"),
+            customtkinter.CTkSwitch,
+            text=self.app_translator.translate(
+                "pages.common.on") if long_paths_enabled else self.app_translator.translate(
+                "pages.common.off"),
+            command=self._change_long_paths,
+            state="normal" if AdvancedStartup.is_administrator() else "disabled"
+        )
+        self._apply_switch_state(self.long_paths_switch, long_paths_enabled)
         # === End of Preferences ===
 
     def _create_privacy_settings_section(self):
@@ -333,6 +354,35 @@ class SettingsPage(BaseInfoPageFrame, BaseWidgets):
 
     def _change_use_internal_viewer(self):
         self._toggle_switch_setting(self.use_internal_viewer_switch, AppSettings.set_use_internal_viewer_enabled)
+
+    def _change_long_paths(self):
+        if not AdvancedStartup.is_administrator():
+            self._apply_switch_state(self.long_paths_switch, PrerequisiteChecks.check_if_long_paths_enabled())
+            return
+
+        enabled = self.long_paths_switch.get()
+        if enabled == PrerequisiteChecks.check_if_long_paths_enabled():
+            self._apply_switch_state(self.long_paths_switch, enabled)
+            return
+
+        if not EnableLongPaths.set_long_paths_enabled(
+            enabled,
+            logger=self.logger,
+            log_file_path=self.log_file_path,
+            app_translator=self.app_translator
+        ):
+            self._apply_switch_state(self.long_paths_switch, PrerequisiteChecks.check_if_long_paths_enabled())
+            return
+
+        self._apply_switch_state(self.long_paths_switch, enabled)
+        self.long_paths_switch.configure(
+            text=self.app_translator.translate("pages.common.on") if enabled else self.app_translator.translate(
+                "pages.common.off")
+        )
+        messagebox.showinfo(
+            self.app_translator.translate("common.info"),
+            self.app_translator.translate("pages.settings.long_paths_restart_required_message")
+        )
 
     def _restart_program(self, selected_option: str):
         # Fail-safe: reject the restart while another operation is running,

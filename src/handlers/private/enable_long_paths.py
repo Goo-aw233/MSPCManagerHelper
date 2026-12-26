@@ -6,28 +6,36 @@ from core import WindowsUtilities
 
 
 class EnableLongPaths:
-    @staticmethod
-    def enable_long_paths(logger=None, log_file_path=None, app_translator=None):
-        reg_path = r"SYSTEM\CurrentControlSet\Control\FileSystem"
-        value_name = "LongPathsEnabled"
+    """
+    Maximum Path Length Limitation
+    https://learn.microsoft.com/windows/win32/fileio/maximum-file-path-limitation
+    """
+    REGISTRY_PATH = r"SYSTEM\CurrentControlSet\Control\FileSystem"
+    VALUE_NAME = "LongPathsEnabled"
 
-        def enable_with_winreg():
-            logger.info("Enabling long paths via winreg.")
+    @staticmethod
+    def set_long_paths_enabled(enabled, logger=None, log_file_path=None, app_translator=None):
+        target_value = 1 if enabled else 0
+        reg_path = EnableLongPaths.REGISTRY_PATH
+        value_name = EnableLongPaths.VALUE_NAME
+
+        def set_with_winreg():
+            logger.info(f"Setting {value_name} to {target_value} via winreg.")
             try:
                 with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, reg_path, 0,
                                     winreg.KEY_SET_VALUE | winreg.KEY_QUERY_VALUE) as key:
                     try:
                         winreg.QueryValueEx(key, value_name)
-                        logger.info(f"{value_name} exists, set to 1.")
+                        logger.info(f"{value_name} exists, will set to {target_value}.")
                     except FileNotFoundError:
                         logger.info(f"{value_name} does not exist, will create.")
-                    winreg.SetValueEx(key, value_name, 0, winreg.REG_DWORD, 1)
-            except Exception as e:
-                logger.error(f"Failed to Open or Set Registry Value: {e}")
+                    winreg.SetValueEx(key, value_name, 0, winreg.REG_DWORD, target_value)
+            except Exception as winreg_error:
+                logger.error(f"Failed to Open or Set Registry Value: {winreg_error}")
                 raise
 
-        def enable_with_reg_exe():
-            logger.info("Enabling long paths via reg.exe.")
+        def set_with_reg_exe():
+            logger.info(f"Setting {value_name} to {target_value} via reg.exe.")
             check_cmd = [
                 str(WindowsUtilities.reg()), "query",
                 fr"HKEY_LOCAL_MACHINE\{reg_path}",
@@ -36,7 +44,7 @@ class EnableLongPaths:
             try:
                 subprocess.run(check_cmd, check=True, shell=False, encoding="oem", errors="replace", capture_output=True,
                                creationflags=subprocess.CREATE_NO_WINDOW)
-                logger.info(f"{value_name} exists, will set to 1.")
+                logger.info(f"{value_name} exists, will set to {target_value}.")
             except subprocess.CalledProcessError:
                 logger.info(f"{value_name} does not exist, will create.")
 
@@ -45,33 +53,33 @@ class EnableLongPaths:
                 fr"HKEY_LOCAL_MACHINE\{reg_path}",
                 "/v", value_name,
                 "/t", "REG_DWORD",
-                "/d", "1",
+                "/d", str(target_value),
                 "/f"
             ]
             try:
                 subprocess.run(set_cmd, check=True, shell=False, encoding="oem", errors="replace", capture_output=True,
                             creationflags=subprocess.CREATE_NO_WINDOW)
-                logger.info(f"Successfully set {value_name} to 1 via reg.exe.")
-            except subprocess.CalledProcessError as e:
-                logger.error(f"Failed to Add or Set Registry Value via reg.exe: {e}")
+                logger.info(f"Successfully set {value_name} to {target_value} via reg.exe.")
+            except subprocess.CalledProcessError as reg_exe_error:
+                logger.error(f"Failed to Add or Set Registry Value via reg.exe: {reg_exe_error}")
                 raise
 
         methods = [
-            enable_with_winreg,
-            enable_with_reg_exe
+            set_with_winreg,
+            set_with_reg_exe
         ]
 
         last_error = None
         for method in methods:
             try:
                 method()
-                logger.info(f"Successfully enabled long paths via {method.__name__}.")
-                return
+                logger.info(f"Successfully set {value_name} to {target_value} via {method.__name__}.")
+                return True
             except Exception as e:
                 last_error = e
-                logger.warning(f"{method.__name__} Failed to Enable Long Paths: {e}")
+                logger.warning(f"{method.__name__} Failed to Set {value_name}: {e}")
                 continue
-        logger.error("All methods failed to enable long paths.")
+        logger.error(f"All methods failed to set {value_name} to {target_value}.")
 
         error_details = [f"Exception: {last_error}"]
         if hasattr(last_error, "stdout") and last_error.stdout:
@@ -82,5 +90,6 @@ class EnableLongPaths:
 
         messagebox.showerror(
             app_translator.translate("common.error"),
-            app_translator.translate("handlers.enable_long_paths_error").format(log_file_path=log_file_path)
+            app_translator.translate("handlers.set_long_paths_error").format(log_file_path=log_file_path)
         )
+        return False
