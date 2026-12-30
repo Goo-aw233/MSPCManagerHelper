@@ -1,7 +1,7 @@
 import subprocess
 
 from core import WindowsUtilities
-from handlers.shared.organize_file_paths import OrganizeFilePaths
+from handlers.shared import SanitizeFilePaths
 
 
 class InstallViaDISM:
@@ -39,26 +39,25 @@ class InstallViaDISM:
             parts.append(f"{stderr_label}:\n{stderr_text}")
         return "\n".join(parts)
 
-    @staticmethod
-    def _get_clean_path(paths):
-        cleaned_paths = OrganizeFilePaths.clean_paths(paths)
-        if cleaned_paths:
-            return cleaned_paths[0]
-        paths_text = str(paths).strip()
-        return paths_text
-
     def execute(self):
         self._install_via_dism()
 
     def _install_via_dism(self):
         # Determine Image Type
         if self.image_type == "offline_image":
-            image_status = f"/Image:{self._get_clean_path(self.offline_image_path)}"
+            offline_image_path = SanitizeFilePaths.split_single_path(self.offline_image_path)
+            if not offline_image_path:
+                self.logger.error("Offline image path is empty. Unable to install via DISM.")
+                self._log(
+                    self.app_translator.translate("modules.installer.empty_offline_image_path")
+                )
+                return
+            image_status = f"/Image:{offline_image_path}"
         else:
             image_status = "/Online"
 
         # Application Package Path
-        app_package_path = self._get_clean_path(self.app_package_path)
+        app_package_path = SanitizeFilePaths.split_single_path(self.app_package_path)
         if not app_package_path:
             self.logger.error("Application package path is empty. Unable to install via DISM.")
             self._log(
@@ -75,44 +74,43 @@ class InstallViaDISM:
         ]
 
         # License
-        license_path = self._get_clean_path(self.license_path)
+        license_path = SanitizeFilePaths.split_single_path(self.license_path)
         if license_path:
             command.append(f"/LicensePath:{license_path}")
         else:
             command.append("/SkipLicense")
 
         # Dependencies
-        dependencies_paths = OrganizeFilePaths.clean_paths(self.dependencies_paths)
+        dependencies_paths = SanitizeFilePaths.split_multi_paths(self.dependencies_paths)
         for dependency_path in dependencies_paths:
             command.append(f"/DependencyPackagePath:{dependency_path}")
 
-        # Show Cleaned Paths
-        cleaned_paths_lines = []
+        # Show Selected Paths
+        selected_paths_lines = []
         if self.image_type == "offline_image":
-            cleaned_offline_image_path = self._get_clean_path(self.offline_image_path)
-            cleaned_paths_lines.append(
-                self.app_translator.translate("modules.installer.cleaned_offline_image_path").format(
-                    path=cleaned_offline_image_path
+            selected_paths_lines.append(
+                self.app_translator.translate("modules.installer.offline_image_path").format(
+                    path=offline_image_path
                 )
             )
-        cleaned_paths_lines.append(
-            self.app_translator.translate("modules.installer.cleaned_app_package_path").format(
+        selected_paths_lines.append(
+            self.app_translator.translate("modules.installer.app_package_path").format(
                 path=app_package_path
             )
         )
         if license_path:
-            cleaned_paths_lines.append(
-                self.app_translator.translate("modules.installer.cleaned_license_path").format(
+            selected_paths_lines.append(
+                self.app_translator.translate("modules.installer.license_path").format(
                     path=license_path
                 )
             )
         if dependencies_paths:
-            cleaned_paths_lines.append(
-                self.app_translator.translate("modules.installer.cleaned_dependencies_paths_header")
+            selected_paths_lines.append(
+                self.app_translator.translate("modules.installer.dependencies_paths_header")
             )
             for dependency_path in dependencies_paths:
-                cleaned_paths_lines.append(f"  - {dependency_path}")
-        self._log("\n".join(cleaned_paths_lines))
+                selected_paths_lines.append(f"  - {dependency_path}")
+        self._log("\n".join(selected_paths_lines))
 
         self._log(
             self.app_translator.translate("modules.installer.installing_via_dism")

@@ -7,7 +7,7 @@ from core import (
 )
 from handlers.shared import (
     FetchResource,
-    OrganizeFilePaths,
+    SanitizeFilePaths,
     VerifyFileCertificate
 )
 
@@ -51,14 +51,6 @@ class CollectMSPCMLogs:
                 parts.append("---")
             parts.append(f"{stderr_label}:\n{stderr_text}")
         return "\n".join(parts)
-
-    @staticmethod
-    def _get_clean_path(paths):
-        cleaned_paths = OrganizeFilePaths.clean_paths(paths)
-        if cleaned_paths:
-            return cleaned_paths[0]
-        paths_text = str(paths).strip()
-        return paths_text
 
     def execute(self):
         self._collect_mspcm_logs()
@@ -165,9 +157,10 @@ class CollectMSPCMLogs:
 
         # Local File
         elif self.procdump_source == "local_file":
-            if not self.local_procdump_path or not Path(self.local_procdump_path).exists():
+            local_procdump_path = SanitizeFilePaths.split_single_path(self.local_procdump_path)
+            if not local_procdump_path or not Path(local_procdump_path).exists():
                 self.logger.error(
-                    f"Local ProcDump EXE Not Found: {self.local_procdump_path}"
+                    f"Local ProcDump EXE Not Found: {local_procdump_path}"
                 )
                 self._log(
                     self.app_translator.translate(
@@ -176,7 +169,7 @@ class CollectMSPCMLogs:
                 )
                 return None
 
-            file_path = Path(self.local_procdump_path)
+            file_path = Path(local_procdump_path)
 
             self._log(
                 self.app_translator.translate("modules.common.verifying_certificate")

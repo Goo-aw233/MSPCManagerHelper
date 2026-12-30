@@ -341,6 +341,9 @@ class InstallerPage(BaseFuncPageFrame, BaseWidgets):
             width=650
         )
         self.dependencies_paths_entry.grid(row=3, column=1, sticky="ew", padx=(0, 10), pady=5, columnspan=2)
+        CTkToolTip(self.dependencies_paths_entry,
+                   self.app_translator.translate("pages.installer.dependencies_paths_tooltip"),
+                   font=(self.font_family, 12))
         self._attach_content_menu(self.dependencies_paths_entry)
 
         # Dependencies Paths Select Button
@@ -442,6 +445,9 @@ class InstallerPage(BaseFuncPageFrame, BaseWidgets):
             width=650
         )
         self.powershell_dependencies_paths_entry.grid(row=2, column=1, sticky="ew", padx=(0, 10), pady=5, columnspan=2)
+        CTkToolTip(self.powershell_dependencies_paths_entry,
+                   self.app_translator.translate("pages.installer.dependencies_paths_tooltip"),
+                   font=(self.font_family, 12))
         self._attach_content_menu(self.powershell_dependencies_paths_entry)
 
         # Dependencies Paths Select Button
