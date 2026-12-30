@@ -278,36 +278,57 @@ class OptionalChecks:
 
     @staticmethod
     def check_windows_utilities_availability(target_utility=None, suppress_complete_log=False):
+        """Check availability of Windows utilities.
+
+        target_utility accepts a comma/whitespace-separated string, a list or
+        tuple of names, or a single value converted to str. When target_utility
+        is None, DEFAULT_UTILITIES is checked. An explicitly empty target_utility
+        requests no checks and returns True. Set suppress_complete_log to True
+        to omit the success message when all checks pass.
+
+        USAGE EXAMPLE:
+
+        1. Check Utilities
+        if OptionalChecks.check_windows_utilities_availability(target_utility=["cmd.exe", "Dism.exe"]):
+            return True # cmd.exe & Dism.exe is available.
+        else:
+            return False # cmd.exe and/or Dism.exe is not available.
+
+        2. Suppress Complete Log Message
+        if OptionalChecks.check_windows_utilities_availability(suppress_complete_log=True):
+            return True # All utilities are available, but no log message will be shown.
+        """
         if OptionalChecks._suppressed:
             return True
 
         # List of Utilities to Check
-        if target_utility:
+        if target_utility is not None:
             if isinstance(target_utility, str):
                 # Supports Separating with Commas or Spaces
                 utilities = [u.strip() for u in re.split(r"[,\s]+", target_utility) if u.strip()]
             elif isinstance(target_utility, (list, tuple)):
-                utilities = list(target_utility)
+                utilities = [str(u) for u in target_utility]
             else:
                 utilities = [str(target_utility)]
-            """
-            Use `target_utility=["Name1", "Name2", "..."]` to check specific utilities or exes (not limited to default list).
-            USAGE EXAMPLE:
-
-            if OptionalChecks.check_windows_utilities_availability(target_utility=["cmd.exe", "Dism.exe"]):
-                return True # cmd.exe & Dism.exe is Available
-            else:
-                return False # cmd.exe & Dism.exe is Not Available
-            """
         else:
             # Default List of Utilities
             utilities = OptionalChecks.DEFAULT_UTILITIES
 
+        # Remove duplicates based on lowercase names and generate cache keys
+        # to avoid duplicate checks caused by case differences.
+        unique_names = {}
+        for name in utilities:
+            unique_names.setdefault(name.lower(), name)
+        utilities = list(unique_names.values())
+
         # Caches availability results per normalized utility set for the process
         # lifetime, so repeated checks do not spawn child processes again.
-        cache_key = tuple(sorted(u.lower() for u in utilities))
+        cache_key = tuple(sorted(unique_names))
         if cache_key in OptionalChecks._utilities_availability_cache:
             return OptionalChecks._utilities_availability_cache[cache_key]
+        if not utilities:
+            OptionalChecks._utilities_availability_cache[cache_key] = True
+            return True
 
         found_utilities = {}
         all_checks_passed = True
@@ -323,7 +344,6 @@ class OptionalChecks:
 
         if not found_utilities:
             OptionalChecks.logger.error("No utilities found.")
-            return False
 
         # Check Availability
         # Ignored Not Found Utilities
@@ -346,12 +366,6 @@ class OptionalChecks:
                 all_checks_passed = False
 
         if all_checks_passed and not suppress_complete_log:
-            """
-            Use `suppress_complete_log=True` to suppress the "All utilities availability check completed. No issues found." log message.
-            USAGE EXAMPLE:
-            if OptionalChecks.check_windows_utilities_availability(suppress_complete_log=True):
-                return True # All utilities are available, but no log message will be shown.
-            """
             OptionalChecks.logger.info("All utilities availability check completed. No issues found.")
 
         OptionalChecks._utilities_availability_cache[cache_key] = all_checks_passed
