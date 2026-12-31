@@ -106,9 +106,9 @@ class SettingsPage(BaseInfoPageFrame, BaseWidgets):
 
         #--- App Display Language ---
         self.language_map = {
-            self.app_translator.translate("metadata.i18n.locales.en-US"): "en-us",
-            self.app_translator.translate("metadata.i18n.locales.zh-CN"): "zh-cn",
-            self.app_translator.translate("metadata.i18n.locales.zh-TW"): "zh-tw"
+            self.app_translator.translate("metadata.i18n.locales.en-US"): "en-US",
+            self.app_translator.translate("metadata.i18n.locales.zh-CN"): "zh-CN",
+            self.app_translator.translate("metadata.i18n.locales.zh-TW"): "zh-TW"
         }
         self.language_map_rev = {v: k for k, v in self.language_map.items()}
 
@@ -121,7 +121,9 @@ class SettingsPage(BaseInfoPageFrame, BaseWidgets):
             command=self._change_language
         )
 
-        current_locale = getattr(self._main_window, "language", "en-us")
+        current_locale = AppTranslator.resolve_locale(
+            getattr(self._main_window, "language", None)
+        ) or AppTranslator.DEFAULT_LOCALE
         self.language_optionmenu.set(
             self.language_map_rev.get(current_locale, self.app_translator.translate("metadata.i18n.locales.en-US")))
         # === End of Language Section ===

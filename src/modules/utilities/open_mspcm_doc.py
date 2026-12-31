@@ -16,14 +16,14 @@ class OpenMSPCMDoc:
             # Original URLs
             (
                 AppMetadata.MSPCM_ZHCN_DOC_URL
-                if locale == "zh-cn"
+                if locale == "zh-CN"
                 else AppMetadata.MSPCM_DOC_URL
             )
             if AppSettings.is_original_links_enabled()
             # Redirected URLs
             else (
                 AppMetadata.MSPCM_ZHCN_DOC_DIR_URL
-                if locale == "zh-cn"
+                if locale == "zh-CN"
                 else AppMetadata.MSPCM_DOC_DIR_URL
             )
         )

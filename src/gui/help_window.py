@@ -36,7 +36,7 @@ class HelpWindow(customtkinter.CTk):
         self._configure_window()
 
         # Set font family.
-        language = getattr(self, "language", "").lower()
+        language = getattr(self, "language", "")
         # Determine whether to follow system font through AppSettings.
         follow_system_font = AppSettings.is_follow_system_font_enabled()
         self.font_family = SetFontFamily.apply_font_setting(follow_system_font=follow_system_font, language=language)

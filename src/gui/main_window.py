@@ -112,7 +112,7 @@ class MainWindow(customtkinter.CTk):
         self.protocol("WM_DELETE_WINDOW", self.request_exit)
 
         # Set font family.
-        language = getattr(self, "language", "").lower()
+        language = getattr(self, "language", "")
         # Determine whether to follow system font through AppSettings.
         follow_system_font = AppSettings.is_follow_system_font_enabled()
         self.font_family = SetFontFamily.apply_font_setting(follow_system_font=follow_system_font, language=language)
@@ -478,7 +478,7 @@ class MainWindow(customtkinter.CTk):
         start_refresh_ui_time = time.perf_counter()
 
         # Font Family
-        language = getattr(self, "language", "").lower()
+        language = getattr(self, "language", "")
         follow_system_font = AppSettings.is_follow_system_font_enabled()
         self.font_family = SetFontFamily.apply_font_setting(follow_system_font=follow_system_font, language=language)
 

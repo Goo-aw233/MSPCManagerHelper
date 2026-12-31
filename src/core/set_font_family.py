@@ -3,6 +3,7 @@ import tkinter
 import tkinter.font
 
 from .app_logger import AppLogger
+from .app_translator import AppTranslator
 
 
 FLUENT_ICONS_FONT_FAMILY = "FluentSystemIcons-Regular"
@@ -83,14 +84,14 @@ class SetFontFamily:
         # displayed with Tk default font family.
         language_font_map = {
             # Segoe UI Variable Text is Introduced in Build 21376
-            "en-us": ("Segoe UI Variable Text", "Segoe UI"),
-            "zh-cn": ("Microsoft YaHei UI", "微软雅黑"),
-            "zh-tw": ("Microsoft JhengHei UI", "微軟正黑體")
+            "en-US": ("Segoe UI Variable Text", "Segoe UI"),
+            "zh-CN": ("Microsoft YaHei UI", "Microsoft YaHei", "微软雅黑"),
+            "zh-TW": ("Microsoft JhengHei UI", "Microsoft JhengHei", "微軟正黑體")
         }
 
-        target_lang = (language or "en-us").lower()
+        target_lang = AppTranslator.resolve_locale(language) or AppTranslator.DEFAULT_LOCALE
         available_fonts = set(tkinter.font.families())
-        candidates = language_font_map.get(target_lang, language_font_map["en-us"])
+        candidates = language_font_map.get(target_lang, language_font_map[AppTranslator.DEFAULT_LOCALE])
         mapped_font = next((font for font in candidates if font in available_fonts), candidates[0])
 
         logger.info(f"Using App Font: {mapped_font}")

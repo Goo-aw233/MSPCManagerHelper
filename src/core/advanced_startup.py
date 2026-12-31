@@ -170,7 +170,5 @@ class AdvancedStartup:
     @staticmethod
     def specify_locale():
         candidate = AdvancedStartup.get_specified_locale_argument()
-        if AppTranslator.is_supported_locale(candidate):
-            return candidate
-        return None
+        return AppTranslator.resolve_locale(candidate)
     # === End of Runtime Actions ===
