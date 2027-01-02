@@ -6,6 +6,7 @@ import subprocess
 import sys
 import winreg
 from ctypes import wintypes
+from xml.etree import ElementTree
 
 import pefile
 
@@ -158,46 +159,105 @@ class PrerequisiteChecks:
 
     @staticmethod
     def get_windows_installation_information():
+        def read_reg_value(reg_key, value_name):
+            try:
+                value = winreg.QueryValueEx(reg_key, value_name)[0]
+            except OSError as exc:
+                AppLogger.get_logger().debug(
+                    "Failed to Read Registry Value %s: %s",
+                    value_name,
+                    exc,
+                )
+                return None
+            if value is None:
+                return None
+            value_text = str(value).strip()
+            return value_text or None
+
         try:
             with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\Microsoft\Windows NT\CurrentVersion") as key:
-                display_version = winreg.QueryValueEx(key, "DisplayVersion")[0]
-                edition_id = winreg.QueryValueEx(key, "EditionID")[0]
-                build_lab_ex = winreg.QueryValueEx(key, "BuildLabEx")[0]
+                display_version = read_reg_value(key, "DisplayVersion")
+                edition_id = read_reg_value(key, "EditionID")
+                build_lab_ex = read_reg_value(key, "BuildLabEx")
+                lcu_ver = read_reg_value(key, "LCUVer")
+                major_version = read_reg_value(key, "CurrentMajorVersionNumber")
+                minor_version = read_reg_value(key, "CurrentMinorVersionNumber")
+                current_build = read_reg_value(key, "CurrentBuild")
+                if current_build is None:
+                    # Fallback to CurrentBuildNumber if CurrentBuild is not available.
+                    current_build = read_reg_value(key, "CurrentBuildNumber")
+                ubr = read_reg_value(key, "UBR")
 
-                """
-                try:
-                    lcu_ver = winreg.QueryValueEx(key, "LCUVer")[0]
-                    if lcu_ver:
-                        return f"Microsoft Windows {display_version} {lcu_ver} {edition_id}\n{build_lab_ex}"
-                except OSError:
-                    pass
-                """
+                build_ver = None
+                if current_build is not None:
+                    if major_version is not None and minor_version is not None:
+                        build_ver = f"{major_version}.{minor_version}.{current_build}"
+                    else:
+                        build_ver = current_build
+                    if ubr is not None:
+                        build_ver = f"{build_ver}.{ubr}"
 
-                major_version = winreg.QueryValueEx(key, "CurrentMajorVersionNumber")[0]
-                minor_version = winreg.QueryValueEx(key, "CurrentMinorVersionNumber")[0]
-                build_number = winreg.QueryValueEx(key, "CurrentBuildNumber")[0]
-                ubr = winreg.QueryValueEx(key, "UBR")[0]
-
-                # Get Windows Feature Experience Pack Version
-                windows_feature_experience_pack = None
-                try:
-                    manifest_path = PathResolver.system_root() / "SystemApps" / "MicrosoftWindows.Client.CBS_cw5n1h2txyewy" / "appxmanifest.xml"
-                    with open(manifest_path, "r", encoding="utf-8") as f:
-                        content = f.read()
-                    # Use a regular expression to find the format ` Version="..." `,
-                    # ensuring there are spaces before and after.
-                    match = re.search(r' Version="([^"]*)" ', content)
-                    if match:
-                        windows_feature_experience_pack = match.group(1)
-                except (FileNotFoundError, OSError):
-                    pass
-
-                if windows_feature_experience_pack:
-                    return f"Microsoft Windows {display_version} {major_version}.{minor_version}.{build_number}.{ubr} {edition_id}\n{build_lab_ex}\n{PrerequisiteChecks.app_translator.translate('core.windows_feature_experience_pack')} {windows_feature_experience_pack}"
-                else:
-                    return f"Microsoft Windows {display_version} {major_version}.{minor_version}.{build_number}.{ubr} {edition_id}\n{build_lab_ex}"
-        except (FileNotFoundError, OSError):
+        except OSError as exc:
+            AppLogger.get_logger().warning(
+                "Failed to Read Windows Installation Information from the Registry: %s",
+                exc,
+            )
             return None
+
+        # Prioritize displaying LCUVer. If LCUVer is available and differs from
+        # the build version of the four parts, log both versions.
+        win_ver = lcu_ver if lcu_ver is not None else build_ver
+        if (
+            lcu_ver is not None
+            and major_version is not None
+            and minor_version is not None
+            and current_build is not None
+            and ubr is not None
+            and lcu_ver != build_ver
+        ):
+            AppLogger.get_logger().warning(
+                "LCUVer (%s) differs from the build-derived version (%s).",
+                lcu_ver,
+                build_ver,
+            )
+
+        # Get Windows Feature Experience Pack Version
+        win_feat_exp_pak_ver = None
+        try:
+            manifest_path = PathResolver.system_root() / "SystemApps" / "MicrosoftWindows.Client.CBS_cw5n1h2txyewy" / "appxmanifest.xml"
+            manifest_root = ElementTree.parse(manifest_path).getroot()
+            # Locate the manifest identity by local name to avoid namespace prefix affecting parsing.
+            identity = None
+            for element in manifest_root:
+                if element.tag.rsplit("}", 1)[-1] == "Identity":
+                    identity = element
+                    break
+            if identity is not None:
+                win_feat_exp_pak_ver = (identity.get("Version") or "").strip() or None
+        except (OSError, ElementTree.ParseError, LookupError, ValueError) as exc:
+            AppLogger.get_logger().debug(
+                "Failed to Read the Windows Feature Experience Pack Version: %s",
+                exc,
+            )
+
+        first_line_parts = ["Microsoft Windows"]
+        if display_version:
+            first_line_parts.append(display_version)
+        if win_ver:
+            first_line_parts.append(win_ver)
+        if edition_id:
+            first_line_parts.append(edition_id)
+        if len(first_line_parts) == 1 and build_lab_ex is None and win_feat_exp_pak_ver is None:
+            AppLogger.get_logger().debug("No usable Windows installation information is available.")
+            return None
+
+        lines = [" ".join(first_line_parts)]
+        if build_lab_ex is not None:
+            lines.append(build_lab_ex)
+        if win_feat_exp_pak_ver is not None:
+            label = PrerequisiteChecks.app_translator.translate("core.windows_feature_experience_pack")
+            lines.append(f"{label} {win_feat_exp_pak_ver}")
+        return "\n".join(lines)
 
 class OptionalChecks:
     _suppressed = False
